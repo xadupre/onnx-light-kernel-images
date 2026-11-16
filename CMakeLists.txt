@@ -9,7 +9,7 @@ if(NOT _is_multi_config AND NOT CMAKE_BUILD_TYPE)
       "Debug" "Release" "RelWithDebInfo" "MinSizeRel")
 endif()
 
-project(onnx_light_kernel_images VERSION 0.2.5 LANGUAGES CXX)
+project(onnx_light_kernel_images VERSION 0.2.8 LANGUAGES CXX)
 
 include(cmake/OnnxLightVersion.cmake)
 
