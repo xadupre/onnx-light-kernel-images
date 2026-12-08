@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 # The Python extension links the shared runtime from the onnx-light wheel.
-# Linux wheels are built natively on ubuntu-24.04 to keep the C++ ABI compatible.
+# Linux wheels are built natively with GCC 15 on ubuntu-26.04.
 # macOS wheels match onnx-light's universal2 architectures and deployment target.
 #
 # When triggered by a tag push (or a workflow_dispatch with a tag), each matrix
@@ -35,9 +35,9 @@ jobs:
         python-version: ["3.12", "3.13"]
         include:
           - artifact_suffix: linux-x86_64
-            runs-on: ubuntu-24.04
+            runs-on: ubuntu-26.04
           - artifact_suffix: linux-aarch64
-            runs-on: ubuntu-24.04-arm
+            runs-on: ubuntu-26.04-arm
           - artifact_suffix: windows-AMD64
             runs-on: windows-latest
           - artifact_suffix: windows-ARM64
@@ -67,6 +67,12 @@ jobs:
           count=$(python -c 'import os; print(os.cpu_count() or 1)')
           echo "CMAKE_BUILD_PARALLEL_LEVEL=${count}" >> "$GITHUB_ENV"
           echo "CPU count: ${count}"
+
+      - name: Select GCC 15 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          echo "CC=gcc-15" >> "$GITHUB_ENV"
+          echo "CXX=g++-15" >> "$GITHUB_ENV"
 
       - name: Build wheel
         shell: bash

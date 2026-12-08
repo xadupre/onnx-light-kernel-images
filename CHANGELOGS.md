@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.13] – Unreleased
+
+### Dependencies
+
+- Update the package version to 0.2.13.
+- Require onnx-light 0.2.13 for the runtime, C++ release archives, and Python wheels.
+- Build Linux packages and CI with GCC 15.
+
 ## [0.2.8] – Unreleased
 
 ### Dependencies

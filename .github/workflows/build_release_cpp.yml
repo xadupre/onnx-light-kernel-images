@@ -35,10 +35,10 @@ jobs:
         include:
           # ── Linux ──────────────────────────────────────────────────────────
           - artifact_suffix: linux-x86_64
-            runs-on: ubuntu-24.04
+            runs-on: ubuntu-26.04
             archive_ext: tar.gz
           - artifact_suffix: linux-aarch64
-            runs-on: ubuntu-24.04-arm
+            runs-on: ubuntu-26.04-arm
             archive_ext: tar.gz
           # ── Windows ────────────────────────────────────────────────────────
           - artifact_suffix: windows-AMD64
@@ -63,6 +63,12 @@ jobs:
           count=$(python3 -c 'import os; print(os.cpu_count() or 1)')
           echo "count=${count}" >> "$GITHUB_OUTPUT"
           echo "CPU count: ${count}"
+
+      - name: Select GCC 15 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          echo "CC=gcc-15" >> "$GITHUB_ENV"
+          echo "CXX=g++-15" >> "$GITHUB_ENV"
 
       # ── Configure ──────────────────────────────────────────────────────────
       - name: Configure CMake (Linux)
