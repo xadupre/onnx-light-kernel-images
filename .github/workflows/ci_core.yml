@@ -22,8 +22,7 @@ jobs:
       matrix:
         # onnx-light ships prebuilt C++ archives only for Linux and Windows.
         # The source-runtime matrix below covers macOS.
-        # The 0.2.8 release headers do not compile with Ubuntu's GCC 15.
-        os: ["ubuntu-24.04", "windows-latest"]
+        os: ["ubuntu-latest", "windows-latest"]
         python-version: ["3.13"]
     steps:
       - uses: actions/checkout@v7
