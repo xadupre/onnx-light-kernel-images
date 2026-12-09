@@ -1,21 +1,70 @@
 # Copyright (c) ONNX Project Contributors
 #
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise the release steps with an explicit GitHub CLI test double."""
+"""Exercise release asset validation and upload steps."""
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import textwrap
 import unittest
+import zipfile
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class TestReleaseArtifactLicense(unittest.TestCase):
+    def test_license_checked_in_each_archive_format(self):
+        license_text = (_REPO_ROOT / "LICENSE").read_bytes()
+        cpp_member = "onnx-light-kernel-images-cpp/LICENSE"
+        for filename, member in (
+            ("sdk.tar.gz", cpp_member),
+            ("sdk.zip", cpp_member),
+            ("package.whl", "onnx_light_kernel_images-0.2.13.dist-info/licenses/LICENSE"),
+        ):
+            for case, payload in (
+                ("valid", license_text),
+                ("missing", None),
+                ("modified", b"wrong license"),
+            ):
+                with (
+                    self.subTest(filename=filename, case=case),
+                    tempfile.TemporaryDirectory() as directory,
+                ):
+                    artifact = Path(directory) / filename
+                    if filename.endswith(".tar.gz"):
+                        with tarfile.open(artifact, "w:gz") as archive:
+                            if payload is not None:
+                                entry = tarfile.TarInfo(member)
+                                entry.size = len(payload)
+                                archive.addfile(entry, io.BytesIO(payload))
+                    else:
+                        with zipfile.ZipFile(artifact, "w") as archive:
+                            if payload is not None:
+                                archive.writestr(member, payload)
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            str(_REPO_ROOT / "tools" / "check_release_license.py"),
+                            str(artifact),
+                        ],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if payload == license_text:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn(filename, result.stderr)
 
 
 @unittest.skipUnless(
