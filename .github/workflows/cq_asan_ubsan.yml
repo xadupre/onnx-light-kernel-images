@@ -7,6 +7,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions: {}
+
 jobs:
   sanitizer_build_ubuntu:
     name: asan+ubsan (ubuntu-latest, py3.13)

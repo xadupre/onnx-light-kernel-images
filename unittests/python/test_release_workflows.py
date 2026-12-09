@@ -122,29 +122,47 @@ class TestReleaseWorkflows(unittest.TestCase):
                 self.assertEqual((root / "build" / "rpath.txt").read_text(), expected)
 
     def test_release_notes_and_uploads(self):
-        for workflow, asset in (
-            ("build_release_cpp.yml", "onnx-light-kernel-images-cpp-"),
-            ("build_release_wheel.yml", "./wheelhouse/*.whl"),
+        for workflow, assets in (
+            (
+                "build_release_cpp.yml",
+                [
+                    "cpp-linux-x86_64/onnx-light-kernel-images-cpp-linux-x86_64.tar.gz",
+                    "cpp-windows-AMD64/onnx-light-kernel-images-cpp-windows-AMD64.zip",
+                ],
+            ),
+            (
+                "build_release_wheel.yml",
+                [
+                    "wheel-linux-x86_64-py3.12/images-cp312-cp312-linux_x86_64.whl",
+                    "wheel-windows-AMD64-py3.13/images-cp313-cp313-win_amd64.whl",
+                ],
+            ),
         ):
             path = _REPO_ROOT / ".github" / "workflows" / workflow
             script = textwrap.dedent(path.read_text().rsplit("        run: |\n", 1)[1])
-            # Substitute the Actions expressions before running the shell step.
-            script = (
-                script.replace("${{ github.workspace }}", "/tmp/release-test")
-                .replace("${{ matrix.artifact_suffix }}", "linux-x86_64")
-                .replace("${{ matrix.archive_ext }}", "tar.gz")
-            )
             for state, input_tag in (
                 ("missing", ""),
                 ("existing", "refs/tags/0.1.0"),
                 ("concurrent", "0.1.0"),
                 ("failure", ""),
+                ("single-artifact", ""),
+                ("no-artifacts", ""),
             ):
                 with (
                     self.subTest(workflow=workflow, state=state),
                     tempfile.TemporaryDirectory() as directory,
                 ):
                     root = Path(directory)
+                    if state == "no-artifacts":
+                        paths = []
+                    elif state == "single-artifact":
+                        paths = [f"release-artifacts/{Path(assets[0]).name}"]
+                    else:
+                        paths = [f"release-artifacts/{asset}" for asset in assets]
+                    for relative in paths:
+                        artifact = root / relative
+                        artifact.parent.mkdir(parents=True)
+                        artifact.touch()
                     gh = root / "gh"
                     gh.write_text(
                         f"#!{sys.executable}\n"
@@ -166,6 +184,7 @@ class TestReleaseWorkflows(unittest.TestCase):
                     log = root / "calls.jsonl"
                     result = subprocess.run(
                         ["bash", "-e", "-c", script],
+                        cwd=root,
                         env={
                             **os.environ,
                             "PATH": directory + os.pathsep + os.environ["PATH"],
@@ -183,6 +202,11 @@ class TestReleaseWorkflows(unittest.TestCase):
                         if log.exists()
                         else []
                     )
+                    if state == "no-artifacts":
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("were downloaded", result.stdout)
+                        self.assertEqual(calls, [])
+                        continue
                     if state == "failure":
                         self.assertNotEqual(result.returncode, 0)
                         self.assertFalse(any(call[1] == "upload" for call in calls))
@@ -200,8 +224,7 @@ class TestReleaseWorkflows(unittest.TestCase):
                         self.assertIn("--generate-notes", create)
                         self.assertIn("--verify-tag", create)
                     self.assertEqual(calls[-1][:3], ["release", "upload", "0.1.0"])
-                    self.assertIn(asset, calls[-1][3])
-                    self.assertIn("--clobber", calls[-1])
+                    self.assertCountEqual(calls[-1][3:], [*paths, "--clobber"])
 
 
 if __name__ == "__main__":
