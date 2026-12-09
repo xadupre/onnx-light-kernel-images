@@ -63,11 +63,11 @@ for the project changelog.
 ### Python wheel (recommended)
 
 ```bash
-pip install --find-links https://github.com/xadupre/onnx-light/releases/expanded_assets/0.2.8 .
+pip install --find-links https://github.com/xadupre/onnx-light/releases/expanded_assets/0.2.13 .
 ```
 
-The required `onnx-light==0.2.8` wheels are hosted on GitHub Releases, not PyPI.
-Only the onnx-light 0.2.8 runtime API is supported; older API compatibility paths
+The required `onnx-light==0.2.13` wheels are hosted on GitHub Releases, not PyPI.
+Only the onnx-light 0.2.13 runtime API is supported; older API compatibility paths
 are not provided.
 For other pip-based install commands below, set `PIP_FIND_LINKS` to the same URL.
 Python builds link to that runtime's shared libraries so kernel registration
@@ -113,7 +113,7 @@ cmake --build build
 ctest --test-dir build
 ```
 
-The build automatically downloads the onnx-light 0.2.8 C++ release archive.
+The build automatically downloads the onnx-light 0.2.13 C++ release archive.
 Both CMake and CI read the required onnx-light version from the matching build and
 runtime pins in `pyproject.toml`.
 To use a custom install, set `-DONNX_LIGHT_ROOT=/path/to/onnx-light-cpp`.

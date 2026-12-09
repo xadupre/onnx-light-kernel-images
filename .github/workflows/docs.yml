@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: read
+    env:
+      CC: gcc-15
+      CXX: g++-15
     steps:
       - uses: actions/checkout@v7
 

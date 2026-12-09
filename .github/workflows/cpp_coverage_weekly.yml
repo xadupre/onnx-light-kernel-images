@@ -49,6 +49,9 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+    env:
+      CC: gcc-15
+      CXX: g++-15
     steps:
       - uses: actions/checkout@v7
 
@@ -90,6 +93,7 @@ jobs:
           gcovr --root . \
             --filter 'onnx_light_kernel_images/' \
             --filter 'include/' \
+            --gcov-executable gcov-15 \
             --gcov-ignore-parse-errors \
             --xml-pretty --output coverage.xml \
             --print-summary

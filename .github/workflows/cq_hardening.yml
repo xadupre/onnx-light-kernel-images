@@ -56,8 +56,8 @@ jobs:
         include:
           - os: ubuntu-latest
             compiler: gcc
-            cc: gcc
-            cxx: g++
+            cc: gcc-15
+            cxx: g++-15
           - os: ubuntu-latest
             compiler: clang
             cc: clang
