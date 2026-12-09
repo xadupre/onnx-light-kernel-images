@@ -84,6 +84,10 @@ jobs:
           python -m pip install --upgrade pip build
           python -m build --wheel --outdir wheelhouse
 
+      - name: Verify wheel license
+        shell: bash
+        run: python tools/check_release_license.py wheelhouse/*.whl
+
       - name: Smoke test macOS wheel
         if: runner.os == 'macOS'
         shell: bash

@@ -448,6 +448,8 @@ endif()
 # C++ install
 # ---------------------------------------------------------------------------
 if(ONNX_LIGHT_KERNEL_IMAGES_INSTALL)
+  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION ".")
+
   install(TARGETS lib_onnx_light_kernel_images
       EXPORT onnx_light_kernel_imagesTargets
       ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}

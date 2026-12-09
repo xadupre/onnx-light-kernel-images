@@ -122,6 +122,12 @@ jobs:
           Compress-Archive -Path $src -DestinationPath $dest
           Write-Host "Created $dest"
 
+      - name: Verify archive license
+        shell: bash
+        run: >-
+          python tools/check_release_license.py
+          "dist/onnx-light-kernel-images-cpp-${{ matrix.artifact_suffix }}.${{ matrix.archive_ext }}"
+
       # ── Upload ─────────────────────────────────────────────────────────────
       - name: Upload artifact
         uses: actions/upload-artifact@v7
