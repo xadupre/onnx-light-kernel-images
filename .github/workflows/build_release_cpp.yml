@@ -15,20 +15,18 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions: {}
+
 # onnx-light ships prebuilt C++ archives only for Linux and Windows, so the
 # release build targets those platforms. macOS has no released archive and its
 # CMake configure step fails rather than building onnx-light from source, so it
 # is intentionally omitted here.
-#
-# When triggered by a tag push (or a workflow_dispatch with a tag), each matrix
-# job attaches its archive to the matching GitHub Release (requires
-# contents: write). Other runs only upload the artifacts to Actions storage.
 jobs:
   build_cpp_artifacts:
     name: cpp (${{ matrix.artifact_suffix }})
     runs-on: ${{ matrix.runs-on }}
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -129,13 +127,34 @@ jobs:
           name: cpp-${{ matrix.artifact_suffix }}
           path: ${{ github.workspace }}/dist/onnx-light-kernel-images-cpp-${{ matrix.artifact_suffix }}.${{ matrix.archive_ext }}
 
-      - name: Attach to GitHub Release
-        if: github.ref_type == 'tag' || inputs.tag != ''
+  publish_release:
+    needs: build_cpp_artifacts
+    # Publish successful matrix artifacts even if another build failed.
+    if: ${{ !cancelled() && (github.ref_type == 'tag' || inputs.tag != '') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download C++ archives from this run
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cpp-*
+          path: release-artifacts
+
+      - name: Attach archives to GitHub Release
         shell: bash
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
+          shopt -s nullglob
+          # A sole artifact is extracted directly into the download directory.
+          assets=(release-artifacts/{,cpp-*/}onnx-light-kernel-images-cpp-*.{tar.gz,zip})
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No C++ release archives were downloaded"
+            exit 1
+          fi
           tag="${INPUT_TAG}"
           if [ -z "${tag}" ]; then
             tag="${GITHUB_REF_NAME}"
@@ -145,6 +164,4 @@ jobs:
             gh release create "${tag}" --verify-tag --title "${tag}" --generate-notes >/dev/null 2>&1 || \
               gh release view "${tag}" >/dev/null 2>&1
           fi
-          gh release upload "${tag}" \
-            "${{ github.workspace }}/dist/onnx-light-kernel-images-cpp-${{ matrix.artifact_suffix }}.${{ matrix.archive_ext }}" \
-            --clobber
+          gh release upload "${tag}" "${assets[@]}" --clobber

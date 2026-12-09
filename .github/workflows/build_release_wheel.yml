@@ -15,19 +15,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions: {}
+
 # The Python extension links the shared runtime from the onnx-light wheel.
 # Linux wheels are built natively with GCC 15 on ubuntu-26.04.
 # macOS wheels match onnx-light's universal2 architectures and deployment target.
-#
-# When triggered by a tag push (or a workflow_dispatch with a tag), each matrix
-# job attaches its wheel to the matching GitHub Release (requires
-# contents: write). Other runs only upload the wheels to Actions storage.
 jobs:
   build_wheels:
     name: wheel (${{ matrix.artifact_suffix }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.runs-on }}
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -98,13 +96,34 @@ jobs:
           name: wheel-${{ matrix.artifact_suffix }}-py${{ matrix.python-version }}
           path: ./wheelhouse/*.whl
 
-      - name: Attach wheel to GitHub Release
-        if: github.ref_type == 'tag' || inputs.tag != ''
+  publish_release:
+    needs: build_wheels
+    # Publish successful matrix artifacts even if another build failed.
+    if: ${{ !cancelled() && (github.ref_type == 'tag' || inputs.tag != '') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download wheels from this run
+        uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: release-artifacts
+
+      - name: Attach wheels to GitHub Release
         shell: bash
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
+          shopt -s nullglob
+          # A sole artifact is extracted directly into the download directory.
+          assets=(release-artifacts/{,wheel-*/}*.whl)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No release wheels were downloaded"
+            exit 1
+          fi
           tag="${INPUT_TAG}"
           if [ -z "${tag}" ]; then
             tag="${GITHUB_REF_NAME}"
@@ -114,4 +133,4 @@ jobs:
             gh release create "${tag}" --verify-tag --title "${tag}" --generate-notes >/dev/null 2>&1 || \
               gh release view "${tag}" >/dev/null 2>&1
           fi
-          gh release upload "${tag}" ./wheelhouse/*.whl --clobber
+          gh release upload "${tag}" "${assets[@]}" --clobber
