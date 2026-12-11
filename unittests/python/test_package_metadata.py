@@ -44,7 +44,6 @@ class TestPackageMetadata(unittest.TestCase):
         self.assertIn("onnx-light==0.2.13", metadata["project"]["dependencies"])
         self.assertIn("onnx-light==0.2.13", metadata["build-system"]["requires"])
         for filename in (
-            "cq_hardening.yml",
             "cq_asan_ubsan.yml",
             "cq_pixi.yml",
         ):
@@ -73,6 +72,24 @@ class TestPackageMetadata(unittest.TestCase):
         self.assertIn("Install Python build dependencies", workflow)
         self.assertEqual(workflow.count("pip install --no-build-isolation"), 2)
 
+    def test_hardening_ci_uses_full_runtime_without_build_isolation(self):
+        workflow = (_REPO_ROOT / ".github" / "workflows" / "cq_hardening.yml").read_text()
+        runtime = workflow.index("- name: Install onnx-light Python runtime")
+        dependencies = workflow.index("- name: Install Python build dependencies")
+        build = workflow.index("- name: Build and install package")
+        self.assertLess(runtime, dependencies)
+        self.assertLess(dependencies, build)
+        self.assertIn(
+            "https://github.com/xadupre/onnx-light/releases/download/${ONNX_LIGHT_VERSION}/"
+            "onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-"
+            "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            workflow[runtime:dependencies],
+        )
+        for requirement in ('"cmake>=4.0"', '"scikit-build-core>=0.3.3"', '"nanobind>=1.3.2"'):
+            self.assertIn(requirement, workflow[dependencies:build])
+        self.assertIn("pip install --no-build-isolation", workflow[build:])
+        self.assertIn("cmake.define.ONNX_HARDENING=ON", workflow[build:])
+
     def test_release_wheel_discovery(self):
         for filename in (
             "ci_core.yml",
@@ -99,7 +116,6 @@ class TestPackageMetadata(unittest.TestCase):
             with self.subTest(workflow=filename):
                 workflow = (_REPO_ROOT / ".github" / "workflows" / filename).read_text()
                 setup, build = workflow.split("      - name: Build and install package", 1)
-                self.assertIn('pip install "onnx-light==${ONNX_LIGHT_VERSION}"', setup)
                 self.assertIn('Path(get_cpp_build_info()["library_dir"])', setup)
                 self.assertIn('library_dir.parent.parent / "onnx_light.libs"', setup)
                 self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', setup)
