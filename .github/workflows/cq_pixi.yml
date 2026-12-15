@@ -61,6 +61,9 @@ jobs:
         run: pixi run --environment default python tools/onnx_light_version.py --github-env
       - name: Install onnx-light Python runtime
         run: |
+          python_tag=$(pixi run --environment default python -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')
+          onnx_light_wheel="https://github.com/xadupre/onnx-light/releases/download/${ONNX_LIGHT_VERSION}/onnx_light-${ONNX_LIGHT_VERSION}-${python_tag}-${python_tag}-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+          pixi run --environment default pip install --force-reinstall --no-deps "${onnx_light_wheel}"
           pixi run --environment default pip install "onnx-light==${ONNX_LIGHT_VERSION}"
           pixi run --environment default python - <<'PY'
           import os
