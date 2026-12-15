@@ -4,6 +4,7 @@
 """Check Pixi CI runtime selection."""
 
 import os
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[2]
 
 
+@unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "a POSIX shell is required")
 class TestPixiWorkflow(unittest.TestCase):
     def test_full_runtime_for_pixi_python(self):
         workflow = (_ROOT / ".github" / "workflows" / "cq_pixi.yml").read_text()
