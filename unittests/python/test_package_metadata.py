@@ -27,7 +27,7 @@ class TestPackageMetadata(unittest.TestCase):
         )
 
     def test_release_version(self):
-        self.assertEqual(__version__, "0.2.15")
+        self.assertEqual(__version__, "0.2.16")
         for filename, declaration in (
             ("CHANGELOGS.md", f"## [{__version__}]"),
             ("pyproject.toml", f'version = "{__version__}"'),
@@ -42,8 +42,8 @@ class TestPackageMetadata(unittest.TestCase):
 
     def test_onnx_light_dependency(self):
         metadata = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text())
-        self.assertIn("onnx-light==0.2.15", metadata["project"]["dependencies"])
-        self.assertIn("onnx-light==0.2.15", metadata["build-system"]["requires"])
+        self.assertIn("onnx-light==0.2.16", metadata["project"]["dependencies"])
+        self.assertIn("onnx-light==0.2.16", metadata["build-system"]["requires"])
         for filename in (
             "cq_asan_ubsan.yml",
             "cq_pixi.yml",
@@ -106,6 +106,7 @@ class TestPackageMetadata(unittest.TestCase):
                 self.assertIn(read_version, workflow)
                 self.assertNotIn("0.2.13", workflow)
                 self.assertNotIn("0.2.15", workflow)
+                self.assertNotIn("0.2.16", workflow)
                 install = (
                     "python -m pip install --upgrade pip build"
                     if filename == "build_release_wheel.yml"
@@ -147,12 +148,12 @@ class TestPackageMetadata(unittest.TestCase):
         tool = _REPO_ROOT / "tools" / "onnx_light_version.py"
         cmake_module = _REPO_ROOT / "cmake" / "OnnxLightVersion.cmake"
         metadata = (_REPO_ROOT / "pyproject.toml").read_text()
-        for version in ("0.2.15", "9.8.7", "0.2.4.1"):
+        for version in ("0.2.16", "9.8.7", "0.2.4.1"):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 pyproject = root / "pyproject.toml"
                 pyproject.write_text(
-                    metadata.replace("onnx-light==0.2.15", f"onnx-light=={version}")
+                    metadata.replace("onnx-light==0.2.16", f"onnx-light=={version}")
                 )
                 (root / "cmake").mkdir()
                 module = root / "cmake" / cmake_module.name
@@ -258,13 +259,14 @@ class TestPackageMetadata(unittest.TestCase):
             "0.2.7",
             "0.2.13",
             "0.2.15",
+            "0.2.16",
         ):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / "onnx_light.py").write_text(
                     f"__version__ = {version!r}\n"
                     "def get_cpp_build_info():\n"
-                    "    if __version__ != '0.2.15':\n"
+                    "    if __version__ != '0.2.16':\n"
                     "        raise RuntimeError('Version must be checked before build info')\n"
                     "    return dict(include_dir='/runtime/onnx_light', "
                     "core_library='/runtime/core.so', proto_library='/runtime/proto.so', "
@@ -287,14 +289,14 @@ class TestPackageMetadata(unittest.TestCase):
                     text=True,
                     check=False,
                 )
-                if version == "0.2.15":
+                if version == "0.2.16":
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assertIn("Detected runtime: /runtime", result.stdout)
                 else:
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn(f"Expected onnx-light==0.2.15, found {version}", result.stderr)
+                    self.assertIn(f"Expected onnx-light==0.2.16, found {version}", result.stderr)
                     self.assertIn(
-                        "Install onnx-light==0.2.15 before building the Python extension.",
+                        "Install onnx-light==0.2.16 before building the Python extension.",
                         " ".join(result.stderr.split()),
                     )
                     self.assertNotIn("Version must be checked before build info", result.stderr)

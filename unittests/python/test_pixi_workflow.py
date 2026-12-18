@@ -29,7 +29,7 @@ class TestPixiWorkflow(unittest.TestCase):
                         'pixi() { if [ "$4" = python ]; then echo "$TAG"; '
                         'else printf "%s\\n" "$*"; fi; }\n' + commands,
                     ],
-                    env={**os.environ, "TAG": tag, "ONNX_LIGHT_VERSION": "0.2.15"},
+                    env={**os.environ, "TAG": tag, "ONNX_LIGHT_VERSION": "0.2.16"},
                     capture_output=True,
                     text=True,
                     check=False,
@@ -39,10 +39,10 @@ class TestPixiWorkflow(unittest.TestCase):
                     result.stdout.splitlines(),
                     [
                         "run --environment default pip install --force-reinstall --no-deps "
-                        "https://github.com/xadupre/onnx-light/releases/download/0.2.15/"
-                        f"onnx_light-0.2.15-{tag}-{tag}-"
+                        "https://github.com/xadupre/onnx-light/releases/download/0.2.16/"
+                        f"onnx_light-0.2.16-{tag}-{tag}-"
                         "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-                        "run --environment default pip install onnx-light==0.2.15",
+                        "run --environment default pip install onnx-light==0.2.16",
                     ],
                 )
         self.assertIn("pip install --no-build-isolation", (_ROOT / "pixi.toml").read_text())
