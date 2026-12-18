@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.16] – Unreleased
+
+### Dependencies
+
+- Update the package version to 0.2.16.
+- Keep requiring onnx-light 0.2.15 for the runtime, C++ release archives, and Python wheels.
+
 ## [0.2.15] – Unreleased
 
 ### Dependencies

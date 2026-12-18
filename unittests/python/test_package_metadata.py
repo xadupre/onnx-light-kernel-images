@@ -27,7 +27,7 @@ class TestPackageMetadata(unittest.TestCase):
         )
 
     def test_release_version(self):
-        self.assertEqual(__version__, "0.2.15")
+        self.assertEqual(__version__, "0.2.16")
         for filename, declaration in (
             ("CHANGELOGS.md", f"## [{__version__}]"),
             ("pyproject.toml", f'version = "{__version__}"'),
@@ -106,6 +106,7 @@ class TestPackageMetadata(unittest.TestCase):
                 self.assertIn(read_version, workflow)
                 self.assertNotIn("0.2.13", workflow)
                 self.assertNotIn("0.2.15", workflow)
+                self.assertNotIn("0.2.16", workflow)
                 install = (
                     "python -m pip install --upgrade pip build"
                     if filename == "build_release_wheel.yml"
@@ -258,6 +259,7 @@ class TestPackageMetadata(unittest.TestCase):
             "0.2.7",
             "0.2.13",
             "0.2.15",
+            "0.2.16",
         ):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
