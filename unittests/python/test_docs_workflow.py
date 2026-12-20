@@ -36,16 +36,14 @@ class TestDocsWorkflow(unittest.TestCase):
     def test_full_runtime_without_build_isolation(self):
         workflow = _WORKFLOW.read_text()
         runtime = workflow.index("- name: Install onnx-light Python runtime")
-        dependencies = workflow.index("- name: Install locked Python dependencies")
+        dependencies = workflow.index("- name: Set up locked Pixi environment")
         build = workflow.index("- name: Build and install package with docs extras")
         docs = workflow.index("- name: Build documentation")
         self.assertLess(dependencies, runtime)
         self.assertLess(runtime, build)
         self.assertLess(build, docs)
-        self.assertIn(
-            "--require-hashes --only-binary=:all: -r .github/requirements/docs.txt",
-            workflow[dependencies:runtime],
-        )
+        self.assertIn("activate-environment: ci-docs", workflow[dependencies:runtime])
+        self.assertIn("locked: true", workflow[dependencies:runtime])
         self.assertIn(
             "python tools/onnx_light_version.py --install-wheel", workflow[runtime:build]
         )

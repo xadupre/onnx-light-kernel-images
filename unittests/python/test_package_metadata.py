@@ -52,9 +52,7 @@ class TestPackageMetadata(unittest.TestCase):
     def test_core_ci_uses_full_runtime_without_build_isolation(self):
         workflow = (_REPO_ROOT / ".github" / "workflows" / "ci_core.yml").read_text()
         self.assertIn("python tools/onnx_light_version.py --install-wheel", workflow)
-        self.assertIn(
-            "--require-hashes --only-binary=:all: -r .github/requirements/dev.txt", workflow
-        )
+        self.assertIn("activate-environment: ci-dev", workflow)
         self.assertEqual(
             workflow.count("pip install --no-build-isolation --no-deps --no-index"), 2
         )
@@ -62,14 +60,12 @@ class TestPackageMetadata(unittest.TestCase):
     def test_hardening_ci_uses_full_runtime_without_build_isolation(self):
         workflow = (_REPO_ROOT / ".github" / "workflows" / "cq_hardening.yml").read_text()
         runtime = workflow.index("- name: Install onnx-light Python runtime")
-        dependencies = workflow.index("- name: Install locked Python dependencies")
+        dependencies = workflow.index("- name: Set up locked Pixi environment")
         build = workflow.index("- name: Build and install package")
         self.assertLess(dependencies, runtime)
         self.assertLess(runtime, build)
-        self.assertIn(
-            "--require-hashes --only-binary=:all: -r .github/requirements/dev.txt",
-            workflow[dependencies:runtime],
-        )
+        self.assertIn("activate-environment: ci-dev", workflow[dependencies:runtime])
+        self.assertIn("locked: true", workflow[dependencies:runtime])
         self.assertIn(
             "python tools/onnx_light_version.py --install-wheel", workflow[runtime:build]
         )
@@ -133,19 +129,6 @@ class TestPackageMetadata(unittest.TestCase):
                 self.assertIn('library_dir.parent.parent / "onnx_light.libs"', setup)
                 self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', setup)
                 self.assertIn("cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON", build)
-
-    def test_pixi_runtime_setup(self):
-        workflow = (_REPO_ROOT / ".github" / "workflows" / "cq_pixi.yml").read_text()
-        install = 'pixi run --environment default pip install "onnx-light==${ONNX_LIGHT_VERSION}"'
-        configure = "pixi run --environment default python - <<'PY'"
-        test = "pixi run --environment default test-python"
-        self.assertLess(workflow.index(install), workflow.index(configure))
-        self.assertLess(workflow.index(configure), workflow.index(test))
-        self.assertIn('Path(get_cpp_build_info()["library_dir"])', workflow)
-        self.assertIn('library_dir.parent.parent / "onnx_light.libs"', workflow)
-        self.assertIn('os.environ.get("LD_LIBRARY_PATH", "")', workflow)
-        self.assertIn('open(os.environ["GITHUB_ENV"], "a"', workflow)
-        self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', workflow)
 
     def test_cpp_release_archive(self):
         self.assertIn(
@@ -319,24 +302,23 @@ class TestPackageMetadata(unittest.TestCase):
             (_REPO_ROOT / "CMakeLists.txt").read_text(),
         )
         pixi = tomllib.loads((_REPO_ROOT / "pixi.toml").read_text())
-        self.assertEqual(pixi["dependencies"]["cmake"], ">=4.0")
+        self.assertEqual(pixi["feature"]["cmake"]["dependencies"]["cmake"], ">=4.0")
         core_workflow = (_REPO_ROOT / ".github" / "workflows" / "ci_core.yml").read_text()
-        cmake_setup = "-r .github/requirements/dev.txt"
+        cmake_setup = "activate-environment: ci-dev"
         build = core_workflow.index("pip install --no-build-isolation")
         self.assertLess(core_workflow.index(cmake_setup), build)
         for filename, profile in (
-            ("build_release_cpp.yml", "cmake"),
-            ("ci_core.yml", "dev"),
-            ("cpp_coverage_weekly.yml", "coverage"),
-            ("cq_fuzz.yml", "cmake"),
+            ("build_release_cpp.yml", "ci-cmake"),
+            ("ci_core.yml", "ci-dev"),
+            ("cpp_coverage_weekly.yml", "ci-coverage"),
+            ("cq_fuzz.yml", "ci-cmake"),
         ):
             with self.subTest(workflow=filename):
                 self.assertIn(
-                    f"-r .github/requirements/{profile}.txt",
+                    f"activate-environment: {profile}",
                     (_REPO_ROOT / ".github" / "workflows" / filename).read_text(),
                 )
-                lock = (_REPO_ROOT / ".github" / "requirements" / f"{profile}.txt").read_text()
-                self.assertRegex(lock, r"(?m)^cmake==[4-9][0-9]*\.")
+                self.assertIn("cmake", pixi["environments"][profile]["features"])
 
     def test_supported_python_versions(self):
         project = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text())["project"]

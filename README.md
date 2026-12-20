@@ -81,6 +81,11 @@ pixi run install
 pixi run test-python
 ```
 
+CI installs its named environments from `pixi.lock` without re-solving them.
+Run `pixi lock` after changing `pixi.toml`. The Windows ARM64 wheel jobs use
+official CPython and a separate hash-pinned requirements file because
+conda-forge does not provide native Python 3.12 or 3.13 for that platform.
+
 ### setup.py with C++ tests
 
 Build the extension and run the C++ unit tests with `ctest`:

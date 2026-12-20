@@ -3,49 +3,42 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check Pixi CI runtime selection."""
 
-import os
-import shutil
-import subprocess
+import tomllib
 import unittest
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 
 
-@unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "a POSIX shell is required")
 class TestPixiWorkflow(unittest.TestCase):
-    def test_full_runtime_for_pixi_python(self):
+    def test_pixi_ci_uses_locked_environment_and_full_runtime(self):
         workflow = (_ROOT / ".github" / "workflows" / "cq_pixi.yml").read_text()
-        install = workflow.split("      - name: Install onnx-light Python runtime\n", 1)[1]
-        install = install.split("          pixi run --environment default python - <<'PY'", 1)[0]
-        commands = "\n".join(line[10:] for line in install.splitlines()[1:])
-        for tag in ("cp312", "cp313", "cp314"):
-            with self.subTest(tag=tag):
-                result = subprocess.run(
-                    [
-                        "bash",
-                        "-e",
-                        "-c",
-                        'pixi() { if [ "$4" = python ]; then echo "$TAG"; '
-                        'else printf "%s\\n" "$*"; fi; }\n' + commands,
-                    ],
-                    env={**os.environ, "TAG": tag, "ONNX_LIGHT_VERSION": "0.2.15"},
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(
-                    result.stdout.splitlines(),
-                    [
-                        "run --environment default pip install --force-reinstall --no-deps "
-                        "https://github.com/xadupre/onnx-light/releases/download/0.2.15/"
-                        f"onnx_light-0.2.15-{tag}-{tag}-"
-                        "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-                        "run --environment default pip install onnx-light==0.2.15",
-                    ],
-                )
-        self.assertIn("pip install --no-build-isolation", (_ROOT / "pixi.toml").read_text())
+        runtime = workflow.index("python tools/onnx_light_version.py --install-wheel")
+        build = workflow.index("pip install --no-build-isolation --no-deps --no-index")
+        self.assertLess(runtime, build)
+        self.assertLess(build, workflow.index("pytest --durations=10 unittests/python"))
+        self.assertIn("activate-environment: ci-pixi", workflow[:runtime])
+        self.assertIn("locked: true", workflow[:runtime])
+        self.assertIn('Path(get_cpp_build_info()["library_dir"])', workflow[runtime:build])
+        self.assertIn('library_dir.parent.parent / "onnx_light.libs"', workflow[runtime:build])
+        self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', workflow)
+
+    def test_windows_arm64_fallback_preserves_native_release_versions(self):
+        manifest = tomllib.loads((_ROOT / "pixi.toml").read_text())
+        wheel = (_ROOT / ".github" / "workflows" / "build_release_wheel.yml").read_text()
+        self.assertIn("win-arm64", manifest["workspace"]["platforms"])
+        for minor in (12, 13):
+            with self.subTest(minor=minor):
+                feature = f"py3{minor}"
+                env = manifest["environments"][f"ci-release-3-{minor}"]
+                self.assertIn(feature, env["features"])
+                self.assertNotIn("win-arm64", manifest["feature"][feature]["platforms"])
+                self.assertIn(f'python-version: "3.{minor}"', wheel)
+        fallback = wheel.split("- name: Install locked Python dependencies (Windows ARM64)", 1)[1]
+        step = fallback.split("- name:", 1)[0]
+        self.assertIn("if: matrix.artifact_suffix == 'windows-ARM64'", step)
+        self.assertIn("--require-hashes", step)
+        self.assertIn("matrix.artifact_suffix == 'windows-ARM64' && 'ci-cmake'", wheel)
 
 
 if __name__ == "__main__":

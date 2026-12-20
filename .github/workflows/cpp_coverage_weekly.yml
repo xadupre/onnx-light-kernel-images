@@ -57,19 +57,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - name: Set up locked Pixi environment
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.13"
+          pixi-version: v0.87.0
+          environments: ci-coverage
+          activate-environment: ci-coverage
+          locked: true
 
       # The ImageDecoder kernel decodes JPEG2000 and WebP through the OpenJPEG
       # and libwebp shared libraries, loaded dynamically at runtime. Install
       # them so those decoders are exercised by the C++ tests.
-      - name: Install runtime image codecs and gcovr
+      - name: Install runtime image codecs
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libopenjp2-7 libwebp7
-          python -m pip install --require-hashes --only-binary=:all: -r .github/requirements/coverage.txt
 
       # Build the C++ library and tests directly with CMake (Python extension
       # disabled) so the coverage flags apply cleanly. A Debug/-O0 build keeps

@@ -70,22 +70,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Python 3.13
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - name: Set up locked CMake
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.13"
+          pixi-version: v0.87.0
+          environments: ci-cmake
+          activate-environment: ci-cmake
+          locked: true
 
-      - name: Install Clang, Ninja and OpenMP (Linux)
-        run: sudo apt-get update && sudo apt-get install -y clang ninja-build libomp-dev
+      - name: Install Clang and OpenMP (Linux)
+        run: sudo apt-get update && sudo apt-get install -y clang libomp-dev
 
       # The ImageDecoder kernel decodes JPEG2000 and WebP through the OpenJPEG
       # and libwebp shared libraries, loaded dynamically at runtime. Install
       # them so those decoders are exercised by the fuzz harnesses.
       - name: Install runtime image codecs (Linux)
         run: sudo apt-get install -y --no-install-recommends libopenjp2-7 libwebp7
-
-      - name: Install CMake
-        run: 'python -m pip install --require-hashes --only-binary=:all: -r .github/requirements/cmake.txt'
 
       - name: Set parallel build level
         shell: bash

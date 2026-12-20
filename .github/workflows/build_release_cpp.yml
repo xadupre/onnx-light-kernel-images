@@ -51,8 +51,13 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Install CMake
-        run: 'python -m pip install --require-hashes --only-binary=:all: -r .github/requirements/cmake.txt'
+      - name: Set up locked CMake
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.87.0
+          environments: ci-cmake
+          activate-environment: ci-cmake
+          locked: true
 
       - name: Detect CPU count
         id: cpu_count
