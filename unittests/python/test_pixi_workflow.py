@@ -1,18 +1,50 @@
 # Copyright (c) ONNX Project Contributors
 #
 # SPDX-License-Identifier: Apache-2.0
-"""Check Pixi CI runtime selection."""
+"""Check Pixi lockfile coverage and CI runtime selection."""
 
+import re
 import tomllib
 import unittest
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
+_WORKFLOW = _ROOT / ".github" / "workflows" / "cq_pixi.yml"
+
+
+class TestPixiLock(unittest.TestCase):
+    def test_lockfile_covers_manifest(self):
+        manifest = tomllib.loads((_ROOT / "pixi.toml").read_text())
+        platforms = set(manifest["workspace"]["platforms"])
+        header, environments = (_ROOT / "pixi.lock").read_text().split("\nenvironments:\n", 1)
+        self.assertEqual(set(re.findall(r"^- name: ([\w-]+)$", header, re.MULTILINE)), platforms)
+
+        environments = environments.split("\npackages:\n", 1)[0]
+        sections = re.split(r"^  ([\w-]+):\n", environments, flags=re.MULTILINE)[1:]
+        locked = dict(zip(sections[::2], sections[1::2], strict=True))
+        self.assertEqual(set(locked), set(manifest["environments"]))
+        for name, section in locked.items():
+            with self.subTest(environment=name):
+                packages = section.split("    packages:\n", 1)[1]
+                config = manifest["environments"][name]
+                expected = platforms.intersection(config.get("platforms", platforms))
+                for feature in config["features"]:
+                    expected.intersection_update(
+                        manifest["feature"][feature].get("platforms", platforms)
+                    )
+                self.assertEqual(
+                    set(re.findall(r"^      ([\w-]+):\n      - ", packages, re.MULTILINE)),
+                    expected,
+                )
+                # The full onnx-light wheel is installed separately using the pyproject pin.
+                self.assertNotRegex(
+                    packages, r"(?im)^      - (?:conda|pypi): .*/onnx[-_.]light[-=]"
+                )
 
 
 class TestPixiWorkflow(unittest.TestCase):
     def test_pixi_ci_uses_locked_environment_and_full_runtime(self):
-        workflow = (_ROOT / ".github" / "workflows" / "cq_pixi.yml").read_text()
+        workflow = _WORKFLOW.read_text()
         runtime = workflow.index("python tools/onnx_light_version.py --install-wheel")
         build = workflow.index("pip install --no-build-isolation --no-deps --no-index")
         self.assertLess(runtime, build)
