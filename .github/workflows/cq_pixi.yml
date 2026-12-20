@@ -56,6 +56,7 @@ jobs:
         uses: prefix-dev/setup-pixi@v0.10.0
         with:
           pixi-version: latest
+          locked: true
           cache: true
       - name: Read onnx-light version from pyproject.toml
         run: pixi run --environment default python tools/onnx_light_version.py --github-env
