@@ -36,30 +36,29 @@ class TestDocsWorkflow(unittest.TestCase):
     def test_full_runtime_without_build_isolation(self):
         workflow = _WORKFLOW.read_text()
         runtime = workflow.index("- name: Install onnx-light Python runtime")
-        dependencies = workflow.index("- name: Install Python build dependencies")
+        dependencies = workflow.index("- name: Install locked Python dependencies")
         build = workflow.index("- name: Build and install package with docs extras")
         docs = workflow.index("- name: Build documentation")
-        self.assertLess(runtime, dependencies)
-        self.assertLess(dependencies, build)
+        self.assertLess(dependencies, runtime)
+        self.assertLess(runtime, build)
         self.assertLess(build, docs)
         self.assertIn(
-            "https://github.com/xadupre/onnx-light/releases/download/${ONNX_LIGHT_VERSION}/"
-            "onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-"
-            "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-            workflow[runtime:dependencies],
+            "--require-hashes --only-binary=:all: -r .github/requirements/docs.txt",
+            workflow[dependencies:runtime],
         )
-        self.assertIn('Path(get_cpp_build_info()["library_dir"])', workflow[runtime:dependencies])
         self.assertIn(
-            'library_dir.parent.parent / "onnx_light.libs"', workflow[runtime:dependencies]
+            "python tools/onnx_light_version.py --install-wheel", workflow[runtime:build]
         )
-        self.assertIn('os.environ.get("LD_LIBRARY_PATH", "")', workflow[runtime:dependencies])
+        self.assertIn('Path(get_cpp_build_info()["library_dir"])', workflow[runtime:build])
+        self.assertIn('library_dir.parent.parent / "onnx_light.libs"', workflow[runtime:build])
+        self.assertIn('os.environ.get("LD_LIBRARY_PATH", "")', workflow[runtime:build])
         self.assertIn(
             'env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")',
-            workflow[runtime:dependencies],
+            workflow[runtime:build],
         )
-        for requirement in ('"cmake>=4.0"', '"scikit-build-core>=0.3.3"', '"nanobind>=1.3.2"'):
-            self.assertIn(requirement, workflow[dependencies:build])
-        self.assertIn("pip install --no-build-isolation", workflow[build:docs])
+        self.assertIn(
+            "pip install --no-build-isolation --no-deps --no-index", workflow[build:docs]
+        )
         self.assertIn(".[docs]", workflow[build:docs])
 
 

@@ -83,8 +83,8 @@ class TestReleaseWorkflows(unittest.TestCase):
         )
         self.assertIn("ARCHFLAGS: ${{ matrix.archflags }}", workflow)
         self.assertIn("MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}", workflow)
-        self.assertIn("python -m build --wheel --outdir wheelhouse", workflow)
-        self.assertIn("python -m pip install wheelhouse/*.whl", workflow)
+        self.assertIn("python -m build --no-isolation --wheel --outdir wheelhouse", workflow)
+        self.assertIn("python -m pip install --no-deps --no-index wheelhouse/*.whl", workflow)
         self.assertIn('cd "${RUNNER_TEMP}"', workflow)
         self.assertIn(
             "from onnx_light_kernel_images.onnx_py._imgpykernels "
