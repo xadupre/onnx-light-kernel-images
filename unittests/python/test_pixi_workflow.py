@@ -55,22 +55,29 @@ class TestPixiWorkflow(unittest.TestCase):
         self.assertIn('library_dir.parent.parent / "onnx_light.libs"', workflow[runtime:build])
         self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', workflow)
 
-    def test_windows_arm64_fallback_preserves_native_release_versions(self):
+    def test_windows_arm64_release_uses_locked_python_314_only(self):
         manifest = tomllib.loads((_ROOT / "pixi.toml").read_text())
         wheel = (_ROOT / ".github" / "workflows" / "build_release_wheel.yml").read_text()
-        self.assertIn("win-arm64", manifest["workspace"]["platforms"])
-        for minor in (12, 13):
-            with self.subTest(minor=minor):
-                feature = f"py3{minor}"
-                env = manifest["environments"][f"ci-release-3-{minor}"]
-                self.assertIn(feature, env["features"])
-                self.assertNotIn("win-arm64", manifest["feature"][feature]["platforms"])
-                self.assertIn(f'python-version: "3.{minor}"', wheel)
-        fallback = wheel.split("- name: Install locked Python dependencies (Windows ARM64)", 1)[1]
-        step = fallback.split("- name:", 1)[0]
-        self.assertIn("if: matrix.artifact_suffix == 'windows-ARM64'", step)
-        self.assertIn("--require-hashes", step)
-        self.assertIn("matrix.artifact_suffix == 'windows-ARM64' && 'ci-cmake'", wheel)
+        matrix = wheel.split("      matrix:\n", 1)[1].split("\n    steps:", 1)[0]
+        axes, includes = matrix.split("        include:\n", 1)
+        self.assertNotIn("windows-ARM64", axes)
+        self.assertIn('python-version: ["3.12", "3.13"]', axes)
+        self.assertEqual(includes.count("artifact_suffix: windows-ARM64"), 1)
+        self.assertIn(
+            "- artifact_suffix: windows-ARM64\n"
+            "            runs-on: windows-11-arm\n"
+            '            python-version: "3.14"\n'
+            "            pixi-environment: ci-release-3-14",
+            includes,
+        )
+        self.assertIn("activate-environment: ${{ matrix.pixi-environment }}", wheel)
+        self.assertNotIn("actions/setup-python@", wheel)
+        env = manifest["environments"]["ci-release-3-14"]
+        self.assertIn("py314", env["features"])
+        self.assertEqual(manifest["feature"]["py314"]["platforms"], ["win-arm64"])
+        self.assertEqual(
+            manifest["feature"]["py314"]["dependencies"]["python"]["version"], "3.14.*"
+        )
 
 
 if __name__ == "__main__":

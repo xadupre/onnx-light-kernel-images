@@ -98,14 +98,18 @@ class TestPackageMetadata(unittest.TestCase):
         version = onnx_light["onnx_light_version"](_REPO_ROOT / "pyproject.toml")
         digests = tomllib.loads(onnx_light["_WHEEL_DIGESTS"].read_text())
         wheel_requirement = onnx_light["wheel_requirement"]
-        for python_tag in ("cp312", "cp313"):
-            for platform, wheel_platform in (
-                ("win-amd64", "win_amd64"),
-                ("win-arm64", "win_arm64"),
-                ("macosx-13.0-arm64", "macosx_13_0_universal2"),
-                ("linux-x86_64", "manylinux_2_27_x86_64.manylinux_2_28_x86_64"),
-                ("linux-aarch64", "manylinux_2_27_aarch64.manylinux_2_28_aarch64"),
-            ):
+        for platform, wheel_platform, python_tags in (
+            ("win-amd64", "win_amd64", ("cp312", "cp313")),
+            ("win-arm64", "win_arm64", ("cp314",)),
+            ("macosx-13.0-arm64", "macosx_13_0_universal2", ("cp312", "cp313")),
+            ("linux-x86_64", "manylinux_2_27_x86_64.manylinux_2_28_x86_64", ("cp312", "cp313")),
+            (
+                "linux-aarch64",
+                "manylinux_2_27_aarch64.manylinux_2_28_aarch64",
+                ("cp312", "cp313"),
+            ),
+        ):
+            for python_tag in python_tags:
                 with self.subTest(python_tag=python_tag, platform=platform):
                     requirement = wheel_requirement(version, python_tag, platform, digests)
                     self.assertRegex(
@@ -113,7 +117,11 @@ class TestPackageMetadata(unittest.TestCase):
                         rf"/{version}/onnx_light-{version}-{python_tag}-{python_tag}-"
                         rf"{wheel_platform}\.whl --hash=sha256:[a-f0-9]{{64}}\n$",
                     )
-        for requested, platform in ((version, "linux-i686"), ("99.0.0", "linux-x86_64")):
+        for requested, platform in (
+            (version, "linux-i686"),
+            (version, "win-arm64"),
+            ("99.0.0", "linux-x86_64"),
+        ):
             with (
                 self.subTest(version=requested, platform=platform),
                 self.assertRaisesRegex(ValueError, "No valid SHA-256 pin"),

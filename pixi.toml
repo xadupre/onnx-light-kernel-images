@@ -16,14 +16,19 @@ cxx-compiler = "*"
 scikit-build-core = ">=0.8"
 nanobind = ">=3.0.1"
 
-[feature.runtime]
-platforms = ["linux-64", "linux-aarch64", "osx-arm64", "win-64"]
-
 [feature.runtime.dependencies]
 numpy = ">=2.2"
-ml_dtypes = ">=0.5.0"
 openpyxl = ">=3.1"
 pip = "*"
+
+[feature.runtime.target.unix.dependencies]
+ml_dtypes = ">=0.5.0"
+
+[feature.runtime.target.win-64.dependencies]
+ml_dtypes = ">=0.5.0"
+
+[feature.runtime.target.win-arm64.pypi-dependencies]
+ml-dtypes = ">=0.5.0"
 
 [feature.py312]
 platforms = ["linux-64", "linux-aarch64", "osx-arm64", "win-64"]
@@ -36,6 +41,12 @@ platforms = ["linux-64", "linux-aarch64", "osx-arm64", "win-64"]
 
 [feature.py313.dependencies]
 python = { version = "3.13.*", build = "^h[0-9a-f]+_[0-9]+_cp313$" }
+
+[feature.py314]
+platforms = ["win-arm64"]
+
+[feature.py314.dependencies]
+python = { version = "3.14.*", build = "^h[0-9a-f]+_[0-9]+_cp314$" }
 
 [feature.plot.dependencies]
 pillow = "*"
@@ -87,8 +98,8 @@ ci-docs = { features = ["cmake", "backend", "runtime", "plot", "docs", "py313"],
 ci-source = { features = ["cmake", "backend", "runtime", "plot", "release", "source", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64", "osx-arm64", "win-64"] }
 ci-release-3-12 = { features = ["cmake", "backend", "runtime", "release", "py312"], no-default-feature = true }
 ci-release-3-13 = { features = ["cmake", "backend", "runtime", "release", "py313"], solve-group = "ci-py313", no-default-feature = true }
+ci-release-3-14 = { features = ["cmake", "backend", "runtime", "release", "py314"], no-default-feature = true }
 ci-lint = { features = ["lint", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }
 ci-copilot = { features = ["backend", "lint", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }
-# Native CMake is available even where conda-forge has no CPython 3.12/3.13.
 ci-cmake = { features = ["cmake"], solve-group = "ci-py313", no-default-feature = true }
 ci-coverage = { features = ["cmake", "coverage", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }

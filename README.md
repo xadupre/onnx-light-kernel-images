@@ -82,9 +82,8 @@ pixi run test-python
 ```
 
 CI installs its named environments from `pixi.lock` without re-solving them.
-Run `pixi lock` after changing `pixi.toml`. The Windows ARM64 wheel jobs use
-official CPython and a separate hash-pinned requirements file because
-conda-forge does not provide native Python 3.12 or 3.13 for that platform.
+Run `pixi lock` after changing `pixi.toml`. The Windows ARM64 wheel is built for
+Python 3.14 only; the other wheel targets use Python 3.12 and 3.13.
 
 ### setup.py with C++ tests
 
