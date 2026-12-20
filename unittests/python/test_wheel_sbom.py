@@ -38,6 +38,7 @@ class TestWheelSBOM(unittest.TestCase):
             bundled = {c["bom-ref"]: c for c in component["components"]}
             self.assertEqual(bundled["nanobind"]["version"], "3.1.0")
             self.assertIn("robin-map", bundled)
+            self.assertNotIn("onnx-light-sdk", bundled)
             external = {c["bom-ref"]: c for c in bom["components"]}
             self.assertEqual(external["onnx-light"]["version"], "2.0")
             self.assertNotIn("openssl", external)
@@ -82,11 +83,29 @@ class TestWheelSBOM(unittest.TestCase):
             bom = json.loads(output.read_bytes())
             bundled = {c["bom-ref"]: c for c in bom["metadata"]["component"]["components"]}
             external = {c["bom-ref"]: c for c in bom["components"]}
-            self.assertNotIn("onnx-light", external)
-            self.assertEqual(bundled["onnx-light"]["version"], "2.1")
+            self.assertEqual(external["onnx-light"]["version"], "2.0")
+            self.assertEqual(external["onnx-light"]["purl"], "pkg:pypi/onnx-light@2.0")
+            self.assertEqual(bundled["onnx-light-sdk"]["version"], "2.1")
+            self.assertEqual(bundled["onnx-light-sdk"]["purl"], "pkg:pypi/onnx-light@2.1")
             self.assertEqual(external["openssl"]["version"], "3.5.0")
             self.assertEqual(external["openmp"]["name"], "gomp")
+            dependencies = {d["ref"]: d["dependsOn"] for d in bom["dependencies"]}
+            self.assertIn("onnx-light", dependencies["onnx-light-kernel-images"])
+            self.assertIn("onnx-light-sdk", dependencies["onnx-light-kernel-images"])
+            self.assertEqual(dependencies["onnx-light"], [])
+            self.assertEqual(dependencies["onnx-light-sdk"], ["openssl", "openmp"])
+
+    def test_sdk_linkage_without_version_or_native_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "wheel.cdx.json"
+            write_wheel_sbom(ROOT, output, "1.0", "2.0", "3.1.0", bundled_onnx_light="")
+            bom = json.loads(output.read_bytes())
+            bundled = {c["bom-ref"]: c for c in bom["metadata"]["component"]["components"]}
+            external = {c["bom-ref"]: c for c in bom["components"]}
+            self.assertEqual(external["onnx-light"]["version"], "2.0")
+            self.assertNotIn("version", bundled["onnx-light-sdk"])
+            self.assertEqual(bundled["onnx-light-sdk"]["purl"], "pkg:pypi/onnx-light")
             self.assertEqual(
-                next(d for d in bom["dependencies"] if d["ref"] == "onnx-light")["dependsOn"],
-                ["openssl", "openmp"],
+                next(d for d in bom["dependencies"] if d["ref"] == "onnx-light-sdk")["dependsOn"],
+                [],
             )

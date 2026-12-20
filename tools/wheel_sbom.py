@@ -55,17 +55,26 @@ def write_wheel_sbom(
     for component in bom["components"]:
         ref = component["bom-ref"]
         if ref == "onnx-light":
-            runtime_version = onnx_light if bundled_onnx_light is None else bundled_onnx_light
             component["purl"] = "pkg:pypi/onnx-light"
             component.pop("version", None)
-            if runtime_version:
-                component.update(
-                    version=runtime_version, purl=pypi_purl("onnx-light", runtime_version)
-                )
+            if onnx_light:
+                component.update(version=onnx_light, purl=pypi_purl("onnx-light", onnx_light))
             if bundled_onnx_light is not None:
-                component["description"] = "onnx-light C++ SDK code linked into the wheel"
-                bundled.append(component)
-                continue
+                sdk = component.copy()
+                sdk.update(
+                    {
+                        "bom-ref": "onnx-light-sdk",
+                        "description": "onnx-light C++ SDK code linked into the wheel",
+                        "purl": "pkg:pypi/onnx-light",
+                    }
+                )
+                sdk.pop("version", None)
+                if bundled_onnx_light:
+                    sdk.update(
+                        version=bundled_onnx_light,
+                        purl=pypi_purl("onnx-light", bundled_onnx_light),
+                    )
+                bundled.append(sdk)
         elif ref == "openssl":
             if openssl is None:
                 excluded.add(ref)
@@ -84,6 +93,14 @@ def write_wheel_sbom(
     bom["components"] = external
     for dependency in bom["dependencies"]:
         dependency["dependsOn"] = [ref for ref in dependency["dependsOn"] if ref not in excluded]
+    if bundled_onnx_light is not None:
+        root_dependency = next(d for d in bom["dependencies"] if d["ref"] == root["bom-ref"])
+        root_dependency["dependsOn"].append("onnx-light-sdk")
+        runtime_dependency = next(d for d in bom["dependencies"] if d["ref"] == "onnx-light")
+        bom["dependencies"].append(
+            {"ref": "onnx-light-sdk", "dependsOn": runtime_dependency["dependsOn"]}
+        )
+        runtime_dependency["dependsOn"] = []
 
     output.write_text(json.dumps(bom, indent=2) + "\n", encoding="utf-8")
 
