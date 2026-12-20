@@ -18,12 +18,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up locked Pixi environment
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.12"
-      - name: Install codespell
-        run: pip install codespell==2.4.2
+          pixi-version: v0.87.0
+          environments: ci-lint
+          activate-environment: ci-lint
+          locked: true
       - name: Check spelling
         run: codespell .

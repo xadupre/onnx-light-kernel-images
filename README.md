@@ -81,6 +81,10 @@ pixi run install
 pixi run test-python
 ```
 
+CI installs its named environments from `pixi.lock` without re-solving them.
+Run `pixi lock` after changing `pixi.toml`. The Windows ARM64 wheel is built for
+Python 3.14 only; the other wheel targets use Python 3.12 and 3.13.
+
 ### setup.py with C++ tests
 
 Build the extension and run the C++ unit tests with `ctest`:

@@ -18,15 +18,15 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v7
+      - name: Set up locked Pixi environment
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.13"
-
-      - name: Read onnx-light version from pyproject.toml
-        run: python tools/onnx_light_version.py --github-env
+          pixi-version: v0.87.0
+          environments: ci-dev
+          activate-environment: ci-dev
+          locked: true
 
       - name: Install clang (Linux)
         run: sudo apt-get update && sudo apt-get install -y clang
@@ -46,7 +46,7 @@ jobs:
 
       - name: Install onnx-light Python runtime
         run: |
-          pip install "onnx-light==${ONNX_LIGHT_VERSION}"
+          python tools/onnx_light_version.py --install-wheel
           python - <<'PY'
           import os
           from pathlib import Path
@@ -65,7 +65,7 @@ jobs:
           CXX: clang++
           CXXFLAGS: -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined
           LDFLAGS: -fsanitize=address,undefined
-        run: pip install -C build-dir=build -C cmake.build-type=Debug -C cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON -e .[dev] -v
+        run: pip install --no-build-isolation --no-deps --no-index -C build-dir=build -C cmake.build-type=Debug -C cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON -e .[dev] -v
 
       - name: pip freeze
         run: pip freeze

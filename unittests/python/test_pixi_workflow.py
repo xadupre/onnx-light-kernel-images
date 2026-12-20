@@ -3,13 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check Pixi lockfile coverage and CI runtime selection."""
 
-import os
 import re
-import shlex
-import shutil
-import subprocess
-import sys
-import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -19,10 +13,6 @@ _WORKFLOW = _ROOT / ".github" / "workflows" / "cq_pixi.yml"
 
 
 class TestPixiLock(unittest.TestCase):
-    def test_locked_install(self):
-        setup = _WORKFLOW.read_text().split("      - name: Set up Pixi\n", 1)[1]
-        self.assertIn("          locked: true\n", setup.split("      - name:", 1)[0])
-
     def test_lockfile_covers_manifest(self):
         manifest = tomllib.loads((_ROOT / "pixi.toml").read_text())
         platforms = set(manifest["workspace"]["platforms"])
@@ -36,9 +26,15 @@ class TestPixiLock(unittest.TestCase):
         for name, section in locked.items():
             with self.subTest(environment=name):
                 packages = section.split("    packages:\n", 1)[1]
+                config = manifest["environments"][name]
+                expected = platforms.intersection(config.get("platforms", platforms))
+                for feature in config["features"]:
+                    expected.intersection_update(
+                        manifest["feature"][feature].get("platforms", platforms)
+                    )
                 self.assertEqual(
                     set(re.findall(r"^      ([\w-]+):\n      - ", packages, re.MULTILINE)),
-                    platforms,
+                    expected,
                 )
                 # The full onnx-light wheel is installed separately using the pyproject pin.
                 self.assertNotRegex(
@@ -46,61 +42,42 @@ class TestPixiLock(unittest.TestCase):
                 )
 
 
-@unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "a POSIX shell is required")
 class TestPixiWorkflow(unittest.TestCase):
-    def test_full_runtime_for_pixi_python(self):
+    def test_pixi_ci_uses_locked_environment_and_full_runtime(self):
         workflow = _WORKFLOW.read_text()
-        read_version = workflow.split(
-            "      - name: Read onnx-light version from pyproject.toml\n", 1
-        )[1]
-        command = shlex.split(read_version.splitlines()[0].removeprefix("        run: "))
-        self.assertEqual(command[:4], ["pixi", "run", "--environment", "default"])
-        self.assertEqual(command[4], "python")
-        with tempfile.TemporaryDirectory() as directory:
-            github_env = Path(directory) / "github-env"
-            subprocess.run(
-                [sys.executable, *command[5:]],
-                env={**os.environ, "GITHUB_ENV": str(github_env)},
-                cwd=_ROOT,
-                check=True,
-            )
-            version = dict(line.split("=", 1) for line in github_env.read_text().splitlines())[
-                "ONNX_LIGHT_VERSION"
-            ]
-        metadata = tomllib.loads((_ROOT / "pyproject.toml").read_text())
-        self.assertIn(f"onnx-light=={version}", metadata["project"]["dependencies"])
-        self.assertIn(f"onnx-light=={version}", metadata["build-system"]["requires"])
+        runtime = workflow.index("python tools/onnx_light_version.py --install-wheel")
+        build = workflow.index("pip install --no-build-isolation --no-deps --no-index")
+        self.assertLess(runtime, build)
+        self.assertLess(build, workflow.index("pytest --durations=10 unittests/python"))
+        self.assertIn("activate-environment: ci-pixi", workflow[:runtime])
+        self.assertIn("locked: true", workflow[:runtime])
+        self.assertIn('Path(get_cpp_build_info()["library_dir"])', workflow[runtime:build])
+        self.assertIn('library_dir.parent.parent / "onnx_light.libs"', workflow[runtime:build])
+        self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', workflow)
 
-        install = workflow.split("      - name: Install onnx-light Python runtime\n", 1)[1]
-        install = install.split("          pixi run --environment default python - <<'PY'", 1)[0]
-        commands = "\n".join(line[10:] for line in install.splitlines()[1:])
-        for tag in ("cp312", "cp313", "cp314"):
-            with self.subTest(tag=tag):
-                result = subprocess.run(
-                    [
-                        "bash",
-                        "-e",
-                        "-c",
-                        'pixi() { if [ "$4" = python ]; then echo "$TAG"; '
-                        'else printf "%s\\n" "$*"; fi; }\n' + commands,
-                    ],
-                    env={**os.environ, "TAG": tag, "ONNX_LIGHT_VERSION": version},
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(
-                    result.stdout.splitlines(),
-                    [
-                        "run --environment default pip install --force-reinstall --no-deps "
-                        f"https://github.com/xadupre/onnx-light/releases/download/{version}/"
-                        f"onnx_light-{version}-{tag}-{tag}-"
-                        "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-                        f"run --environment default pip install onnx-light=={version}",
-                    ],
-                )
-        self.assertIn("pip install --no-build-isolation", (_ROOT / "pixi.toml").read_text())
+    def test_windows_arm64_release_uses_locked_python_314_only(self):
+        manifest = tomllib.loads((_ROOT / "pixi.toml").read_text())
+        wheel = (_ROOT / ".github" / "workflows" / "build_release_wheel.yml").read_text()
+        matrix = wheel.split("      matrix:\n", 1)[1].split("\n    steps:", 1)[0]
+        axes, includes = matrix.split("        include:\n", 1)
+        self.assertNotIn("windows-ARM64", axes)
+        self.assertIn('python-version: ["3.12", "3.13"]', axes)
+        self.assertEqual(includes.count("artifact_suffix: windows-ARM64"), 1)
+        self.assertIn(
+            "- artifact_suffix: windows-ARM64\n"
+            "            runs-on: windows-11-arm\n"
+            '            python-version: "3.14"\n'
+            "            pixi-environment: ci-release-3-14",
+            includes,
+        )
+        self.assertIn("activate-environment: ${{ matrix.pixi-environment }}", wheel)
+        self.assertNotIn("actions/setup-python@", wheel)
+        env = manifest["environments"]["ci-release-3-14"]
+        self.assertIn("py314", env["features"])
+        self.assertEqual(manifest["feature"]["py314"]["platforms"], ["win-arm64"])
+        self.assertEqual(
+            manifest["feature"]["py314"]["dependencies"]["python"]["version"], "3.14.*"
+        )
 
 
 if __name__ == "__main__":

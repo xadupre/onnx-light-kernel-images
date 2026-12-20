@@ -7,9 +7,13 @@ on:
   push:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - pixi.toml
+      - pixi.lock
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - pixi.toml
+      - pixi.lock
 
 permissions: {}
 
@@ -23,18 +27,18 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: Set up locked Pixi environment
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.13"
+          pixi-version: v0.87.0
+          environments: ci-copilot
+          activate-environment: ci-copilot
+          locked: true
 
-      - name: Install style tools (ruff)
-        run: pip install ruff==0.15.20
-
-      - name: Install build dependencies (nanobind)
-        run: pip install nanobind scikit-build-core
+      - name: Verify the build backend
+        run: python -c "import nanobind, scikit_build_core; from pathlib import Path; assert Path(nanobind.cmake_dir()).is_dir()"
 
       - name: Install clang-format
         run: |

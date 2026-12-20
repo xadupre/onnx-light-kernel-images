@@ -1,0 +1,24 @@
+# Full wheels from https://github.com/xadupre/onnx-light/releases/tag/0.2.15.
+# Update these release asset digests together with the pin in pyproject.toml.
+["0.2.15"]
+"cp312-cp312-macosx_13_0_universal2" = "da0acccf36249403b27a918c7052e6d02cc1dfc368ec62ff98eca4bd5818b529"
+"cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64" = "2a6db80630cab686b1f3943625dc3ba34c68e567a7f31cf7f9b8ae6bcfc6af6c"
+"cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64" = "9d7d8bdd056aeb1426542e4bf2822295538b1cb271bc2237391ceded5ac759a1"
+"cp312-cp312-win_amd64" = "66fc1bb5e9bff3473030d9cf747290b64a5b0a803a54c0fb3500e91c52feb27a"
+"cp313-cp313-macosx_13_0_universal2" = "aa2ab287659c052bc54305e8d7274c41eb7c2876e6fcd7db2474ca5d47840cc3"
+"cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64" = "80e78dcd8c768c81f684d93033e583f55f71ce82ea6ef4888af07e0d308d40b1"
+"cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64" = "0af75f2d1ef2d9af3aa6db8fb55be11b077f217f3a908b9630f586e92ec26e9d"
+"cp313-cp313-win_amd64" = "9b6ca68040f0caf2369b6b2c233d18147f374fa2ff8cca109bed6a5fef460a02"
+"cp314-cp314-win_arm64" = "eb93b20548b6364d33ac0c9a19176af69b1d355a830cc30b0e8f5aaa561d6f05"
+
+# Full wheels from https://github.com/xadupre/onnx-light/releases/tag/0.2.16.
+["0.2.16"]
+"cp312-cp312-macosx_13_0_universal2" = "f88e30826fbc9f90278301de05afe2067beefcc194c2f14e545e12485df84510"
+"cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64" = "1b3f93249a2f1db852e7661a31cd5841f87b143aea20f36a8de7ea189f11ca0b"
+"cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64" = "26c899a22eafa81bd60902a52aae78ec153f6287d0f5de15970cccecf2c4a6a7"
+"cp312-cp312-win_amd64" = "f84619e3d32257bc4bcb235532a3c559f8aeda450cac2b6d9c7c23ebbc01b732"
+"cp313-cp313-macosx_13_0_universal2" = "cea8d8d1dd5c1c107376f7f5cd4e57136152393dab4b3e5ab0f584f1d4da9aa1"
+"cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64" = "a3c1e5d50f345b78ccca864176053407b0f2a4564c383d7a7f55c9582401a952"
+"cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64" = "488dde7764a46bca1a55ff23dfb3e924b0fd21d7e6d6b9ec97a92065e20e1c73"
+"cp313-cp313-win_amd64" = "8ee936dee9e7a0f0e93404b23f6af47ae356455259d0d62332cc1f9b59c7f252"
+"cp314-cp314-win_arm64" = "3282d86b5f0daf4bf9340a67d93f70c637e0b0d0430b81cb1a21355bd77895ab"

@@ -2,27 +2,63 @@
 name = "onnx-light-kernel-images"
 description = "ImageDecoder kernel for onnx-light"
 channels = ["conda-forge"]
-platforms = ["linux-64", "osx-arm64", "win-64"]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64", "win-64", "win-arm64"]
 
-# Conda-only environment (no PyPI mapping required) providing the
-# build/runtime/dev/docs dependencies declared in pyproject.toml.
-# After running `pixi install`, build/install the package itself with:
-#     pixi run pip install --no-build-isolation -e .
-
-[dependencies]
-python = ">=3.10"
-numpy = ">=2.1"
+[feature.cmake.dependencies]
 cmake = ">=4.0"
 ninja = "*"
+
+[dependencies]
+python = ">=3.12"
 cxx-compiler = "*"
-scikit-build-core = ">=0.3.3"
-nanobind = ">=1.3.2"
+
+[feature.backend.dependencies]
+scikit-build-core = ">=0.8"
+nanobind = ">=3.0.1"
+
+[feature.runtime.dependencies]
+numpy = ">=2.2"
+openpyxl = ">=3.1"
 pip = "*"
+
+[feature.runtime.target.unix.dependencies]
+ml_dtypes = ">=0.5.0"
+
+[feature.runtime.target.win-64.dependencies]
+ml_dtypes = ">=0.5.0"
+
+[feature.runtime.target.win-arm64.pypi-dependencies]
+ml-dtypes = ">=0.5.0"
+
+[feature.py312]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64", "win-64"]
+
+[feature.py312.dependencies]
+python = { version = "3.12.*", build = "^h[0-9a-f]+_[0-9]+_cpython$" }
+
+[feature.py313]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64", "win-64"]
+
+[feature.py313.dependencies]
+python = { version = "3.13.*", build = "^h[0-9a-f]+_[0-9]+_cp313$" }
+
+[feature.py314]
+platforms = ["win-arm64"]
+
+[feature.py314.dependencies]
+python = { version = "3.14.*", build = "^h[0-9a-f]+_[0-9]+_cp314$" }
+
+[feature.plot.dependencies]
+pillow = "*"
+matplotlib-base = "*"
 
 [feature.dev.dependencies]
 pytest = ">=7"
 pytest-cov = "*"
-ruff = "*"
+
+[feature.lint.dependencies]
+ruff = "==0.15.20"
+codespell = "==2.4.2"
 
 [feature.docs.dependencies]
 pydata-sphinx-theme = "*"
@@ -30,8 +66,19 @@ sphinx = ">=7"
 sphinx-copybutton = "*"
 sphinx-gallery = "*"
 myst-parser = "*"
-pillow = "*"
-matplotlib = "*"
+
+[feature.coverage.dependencies]
+gcovr = "*"
+
+[feature.release.dependencies]
+python-build = "*"
+
+[feature.source.dependencies]
+setuptools = "*"
+pytest = "*"
+onnxruntime = "*"
+pandas = "*"
+tqdm = "*"
 
 [tasks]
 install = "pip install --no-build-isolation -e .[dev]"
@@ -40,6 +87,19 @@ test-python = { cmd = "pytest --durations=10 unittests/python", depends-on = ["i
 lint = "ruff check . && ruff format --check ."
 
 [environments]
-default = { solve-group = "default" }
-dev = { features = ["dev"], solve-group = "default" }
-docs = { features = ["docs"], solve-group = "default" }
+default = { features = ["cmake", "backend", "runtime"], solve-group = "default", platforms = ["linux-64", "osx-arm64", "win-64"] }
+dev = { features = ["cmake", "backend", "runtime", "plot", "dev", "lint"], solve-group = "default", platforms = ["linux-64", "osx-arm64", "win-64"] }
+docs = { features = ["cmake", "backend", "runtime", "plot", "docs"], solve-group = "default", platforms = ["linux-64", "osx-arm64", "win-64"] }
+
+# CI uses the runner toolchain, except for the job testing the conda compiler.
+ci-pixi = { features = ["cmake", "backend", "runtime", "plot", "dev", "py313"], solve-group = "ci-py313", platforms = ["linux-64"] }
+ci-dev = { features = ["cmake", "backend", "runtime", "plot", "dev", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64", "win-64"] }
+ci-docs = { features = ["cmake", "backend", "runtime", "plot", "docs", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }
+ci-source = { features = ["cmake", "backend", "runtime", "plot", "release", "source", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64", "osx-arm64", "win-64"] }
+ci-release-3-12 = { features = ["cmake", "backend", "runtime", "release", "py312"], no-default-feature = true }
+ci-release-3-13 = { features = ["cmake", "backend", "runtime", "release", "py313"], solve-group = "ci-py313", no-default-feature = true }
+ci-release-3-14 = { features = ["cmake", "backend", "runtime", "release", "py314"], no-default-feature = true }
+ci-lint = { features = ["lint", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }
+ci-copilot = { features = ["backend", "lint", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }
+ci-cmake = { features = ["cmake"], solve-group = "ci-py313", no-default-feature = true }
+ci-coverage = { features = ["cmake", "coverage", "py313"], solve-group = "ci-py313", no-default-feature = true, platforms = ["linux-64"] }

@@ -27,21 +27,18 @@ jobs:
         os: ["ubuntu-latest", "windows-latest"]
         python-version: ["3.13"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+      - name: Set up locked Pixi environment
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Read onnx-light version from pyproject.toml
-        run: python tools/onnx_light_version.py --github-env
-
-      - name: Install CMake
-        run: python -m pip install "cmake>=4.0"
+          pixi-version: v0.87.0
+          environments: ci-dev
+          activate-environment: ci-dev
+          locked: true
 
       - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.10
+        uses: mozilla-actions/sccache-action@9e7fa8a12102821edf02ca5dbea1acd0f89a2696 # v0.0.10
 
       - name: Set parallel build level
         shell: bash
@@ -58,7 +55,7 @@ jobs:
 
       - name: Set up MSVC for Ninja (Windows)
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1.13.0
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -74,12 +71,7 @@ jobs:
       - name: Install onnx-light Python runtime
         shell: bash
         run: |
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            onnx_light_wheel="https://github.com/xadupre/onnx-light/releases/download/${ONNX_LIGHT_VERSION}/onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-win_amd64.whl"
-          else
-            onnx_light_wheel="https://github.com/xadupre/onnx-light/releases/download/${ONNX_LIGHT_VERSION}/onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
-          fi
-          python -m pip install "${onnx_light_wheel}"
+          python tools/onnx_light_version.py --install-wheel
           python - <<'PY'
           import os
           from pathlib import Path
@@ -93,23 +85,20 @@ jobs:
               env.write(f"{variable}={os.pathsep.join(paths)}\n")
           PY
 
-      - name: Install Python build dependencies
-        run: python -m pip install "scikit-build-core>=0.3.3" "nanobind>=1.3.2"
-
       # sccache caches compiled objects in the GitHub Actions cache so repeated
       # runs that do not touch C++ sources are near-instant.
       - name: Build and install package (Linux)
         if: runner.os == 'Linux'
         env:
           SCCACHE_GHA_ENABLED: "true"
-        run: pip install --no-build-isolation -C build-dir=build -C cmake.build-type=Release -C cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON -C cmake.define.CMAKE_C_COMPILER_LAUNCHER=sccache -C cmake.define.CMAKE_CXX_COMPILER_LAUNCHER=sccache -e .[dev] -v
+        run: pip install --no-build-isolation --no-deps --no-index -C build-dir=build -C cmake.build-type=Release -C cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON -C cmake.define.CMAKE_C_COMPILER_LAUNCHER=sccache -C cmake.define.CMAKE_CXX_COMPILER_LAUNCHER=sccache -e .[dev] -v
 
       - name: Build and install package (Windows)
         if: runner.os == 'Windows'
         env:
           CMAKE_GENERATOR: Ninja
           SCCACHE_GHA_ENABLED: "true"
-        run: pip install --no-build-isolation -C build-dir=build -C cmake.build-type=Release -C cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON -C cmake.define.CMAKE_C_COMPILER_LAUNCHER=sccache -C cmake.define.CMAKE_CXX_COMPILER_LAUNCHER=sccache -e .[dev] -v
+        run: pip install --no-build-isolation --no-deps --no-index -C build-dir=build -C cmake.build-type=Release -C cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON -C cmake.define.CMAKE_C_COMPILER_LAUNCHER=sccache -C cmake.define.CMAKE_CXX_COMPILER_LAUNCHER=sccache -e .[dev] -v
 
       - name: pip freeze
         run: pip freeze
@@ -123,7 +112,7 @@ jobs:
       # Upload the Python coverage report so the Codecov badge in the README
       # reflects the current line coverage.
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
         with:
           files: ./coverage.xml
           flags: python-${{ runner.os }}
@@ -142,15 +131,18 @@ jobs:
       matrix:
         os: ["ubuntu-latest", "windows-latest", "macos-latest"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: Set up locked Pixi environment
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.13"
+          pixi-version: v0.87.0
+          environments: ci-source
+          activate-environment: ci-source
+          locked: true
 
       - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.10
+        uses: mozilla-actions/sccache-action@9e7fa8a12102821edf02ca5dbea1acd0f89a2696 # v0.0.10
 
       - name: Set parallel build level
         shell: bash
@@ -160,7 +152,7 @@ jobs:
 
       - name: Set up MSVC for Ninja (Windows)
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1.13.0
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -180,7 +172,6 @@ jobs:
           SCCACHE_GHA_ENABLED: "true"
         shell: bash
         run: |
-          pip install "cmake>=4.0" nanobind scikit-build-core setuptools numpy pytest matplotlib ml_dtypes onnxruntime openpyxl pandas tqdm
           onnx_light_source="${RUNNER_TEMP}/onnx-light"
           git clone --depth 1 --branch main https://github.com/xadupre/onnx-light.git "${onnx_light_source}"
           CMAKE_ARGS="-DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
@@ -188,7 +179,9 @@ jobs:
             CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=ON"
           fi
           export CMAKE_ARGS
-          pip install -C build.verbose=true "${onnx_light_source}" -v
+          source_wheels="${RUNNER_TEMP}/onnx-light-wheels"
+          python -m build --no-isolation --wheel --outdir "${source_wheels}" -C build.verbose=true "${onnx_light_source}"
+          (cd "${source_wheels}" && pip install --no-deps --no-index ./*.whl)
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
             echo "ONNX_LIGHT_KERNEL_IMAGES_ONNX_LIGHT_IMPLIB_DIR=${onnx_light_source}/build" >> "$GITHUB_ENV"
           fi

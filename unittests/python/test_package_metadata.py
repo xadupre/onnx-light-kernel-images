@@ -44,15 +44,6 @@ class TestPackageMetadata(unittest.TestCase):
         metadata = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text())
         self.assertIn("onnx-light==0.2.16", metadata["project"]["dependencies"])
         self.assertIn("onnx-light==0.2.16", metadata["build-system"]["requires"])
-        for filename in (
-            "cq_asan_ubsan.yml",
-            "cq_pixi.yml",
-        ):
-            with self.subTest(workflow=filename):
-                self.assertIn(
-                    'pip install "onnx-light==${ONNX_LIGHT_VERSION}"',
-                    (_REPO_ROOT / ".github" / "workflows" / filename).read_text(),
-                )
         self.assertIn(
             "Install onnx-light==${ONNX_LIGHT_VERSION} before building the Python extension.",
             (_REPO_ROOT / "cmake" / "OnnxLightPython.cmake").read_text(),
@@ -60,35 +51,25 @@ class TestPackageMetadata(unittest.TestCase):
 
     def test_core_ci_uses_full_runtime_without_build_isolation(self):
         workflow = (_REPO_ROOT / ".github" / "workflows" / "ci_core.yml").read_text()
-        for wheel in (
-            "onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-win_amd64.whl",
-            (
-                "onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-"
-                "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
-            ),
-        ):
-            with self.subTest(wheel=wheel):
-                self.assertIn(wheel, workflow)
-        self.assertIn("releases/download/${ONNX_LIGHT_VERSION}/", workflow)
-        self.assertIn("Install Python build dependencies", workflow)
-        self.assertEqual(workflow.count("pip install --no-build-isolation"), 2)
+        self.assertIn("python tools/onnx_light_version.py --install-wheel", workflow)
+        self.assertIn("activate-environment: ci-dev", workflow)
+        self.assertEqual(
+            workflow.count("pip install --no-build-isolation --no-deps --no-index"), 2
+        )
 
     def test_hardening_ci_uses_full_runtime_without_build_isolation(self):
         workflow = (_REPO_ROOT / ".github" / "workflows" / "cq_hardening.yml").read_text()
         runtime = workflow.index("- name: Install onnx-light Python runtime")
-        dependencies = workflow.index("- name: Install Python build dependencies")
+        dependencies = workflow.index("- name: Set up locked Pixi environment")
         build = workflow.index("- name: Build and install package")
-        self.assertLess(runtime, dependencies)
-        self.assertLess(dependencies, build)
+        self.assertLess(dependencies, runtime)
+        self.assertLess(runtime, build)
+        self.assertIn("activate-environment: ci-dev", workflow[dependencies:runtime])
+        self.assertIn("locked: true", workflow[dependencies:runtime])
         self.assertIn(
-            "https://github.com/xadupre/onnx-light/releases/download/${ONNX_LIGHT_VERSION}/"
-            "onnx_light-${ONNX_LIGHT_VERSION}-cp313-cp313-"
-            "manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-            workflow[runtime:dependencies],
+            "python tools/onnx_light_version.py --install-wheel", workflow[runtime:build]
         )
-        for requirement in ('"cmake>=4.0"', '"scikit-build-core>=0.3.3"', '"nanobind>=1.3.2"'):
-            self.assertIn(requirement, workflow[dependencies:build])
-        self.assertIn("pip install --no-build-isolation", workflow[build:])
+        self.assertIn("pip install --no-build-isolation --no-deps --no-index", workflow[build:])
         self.assertIn("cmake.define.ONNX_HARDENING=ON", workflow[build:])
 
     def test_release_wheel_discovery(self):
@@ -98,21 +79,54 @@ class TestPackageMetadata(unittest.TestCase):
             "build_release_wheel.yml",
             "cq_hardening.yml",
             "cq_asan_ubsan.yml",
-            "cq_pixi.yml",
         ):
             with self.subTest(workflow=filename):
                 workflow = (_REPO_ROOT / ".github" / "workflows" / filename).read_text()
-                read_version = "python tools/onnx_light_version.py --github-env"
-                self.assertIn(read_version, workflow)
                 self.assertNotIn("0.2.13", workflow)
                 self.assertNotIn("0.2.15", workflow)
                 self.assertNotIn("0.2.16", workflow)
-                install = (
-                    "python -m pip install --upgrade pip build"
+                build = (
+                    "python -m build --no-isolation --wheel"
                     if filename == "build_release_wheel.yml"
-                    else "- name: Install onnx-light Python runtime"
+                    else "- name: Build and install package"
                 )
-                self.assertLess(workflow.index(read_version), workflow.index(install))
+                install = "python tools/onnx_light_version.py --install-wheel"
+                self.assertLess(workflow.index(install), workflow.index(build))
+
+    def test_hash_pinned_release_wheel_matrix(self):
+        onnx_light = runpy.run_path(str(_REPO_ROOT / "tools" / "onnx_light_version.py"))
+        version = onnx_light["onnx_light_version"](_REPO_ROOT / "pyproject.toml")
+        digests = tomllib.loads(onnx_light["_WHEEL_DIGESTS"].read_text())
+        wheel_requirement = onnx_light["wheel_requirement"]
+        for platform, wheel_platform, python_tags in (
+            ("win-amd64", "win_amd64", ("cp312", "cp313")),
+            ("win-arm64", "win_arm64", ("cp314",)),
+            ("macosx-13.0-arm64", "macosx_13_0_universal2", ("cp312", "cp313")),
+            ("linux-x86_64", "manylinux_2_27_x86_64.manylinux_2_28_x86_64", ("cp312", "cp313")),
+            (
+                "linux-aarch64",
+                "manylinux_2_27_aarch64.manylinux_2_28_aarch64",
+                ("cp312", "cp313"),
+            ),
+        ):
+            for python_tag in python_tags:
+                with self.subTest(python_tag=python_tag, platform=platform):
+                    requirement = wheel_requirement(version, python_tag, platform, digests)
+                    self.assertRegex(
+                        requirement,
+                        rf"/{version}/onnx_light-{version}-{python_tag}-{python_tag}-"
+                        rf"{wheel_platform}\.whl --hash=sha256:[a-f0-9]{{64}}\n$",
+                    )
+        for requested, platform in (
+            (version, "linux-i686"),
+            (version, "win-arm64"),
+            ("99.0.0", "linux-x86_64"),
+        ):
+            with (
+                self.subTest(version=requested, platform=platform),
+                self.assertRaisesRegex(ValueError, "No valid SHA-256 pin"),
+            ):
+                wheel_requirement(requested, "cp313", platform, digests)
 
     def test_acq_runtime_library_paths(self):
         for filename in ("cq_hardening.yml", "cq_asan_ubsan.yml"):
@@ -123,19 +137,6 @@ class TestPackageMetadata(unittest.TestCase):
                 self.assertIn('library_dir.parent.parent / "onnx_light.libs"', setup)
                 self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', setup)
                 self.assertIn("cmake.define.ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS=ON", build)
-
-    def test_pixi_runtime_setup(self):
-        workflow = (_REPO_ROOT / ".github" / "workflows" / "cq_pixi.yml").read_text()
-        install = 'pixi run --environment default pip install "onnx-light==${ONNX_LIGHT_VERSION}"'
-        configure = "pixi run --environment default python - <<'PY'"
-        test = "pixi run --environment default test-python"
-        self.assertLess(workflow.index(install), workflow.index(configure))
-        self.assertLess(workflow.index(configure), workflow.index(test))
-        self.assertIn('Path(get_cpp_build_info()["library_dir"])', workflow)
-        self.assertIn('library_dir.parent.parent / "onnx_light.libs"', workflow)
-        self.assertIn('os.environ.get("LD_LIBRARY_PATH", "")', workflow)
-        self.assertIn('open(os.environ["GITHUB_ENV"], "a"', workflow)
-        self.assertIn('env.write(f"LD_LIBRARY_PATH={os.pathsep.join(paths)}\\n")', workflow)
 
     def test_cpp_release_archive(self):
         self.assertIn(
@@ -309,22 +310,23 @@ class TestPackageMetadata(unittest.TestCase):
             (_REPO_ROOT / "CMakeLists.txt").read_text(),
         )
         pixi = tomllib.loads((_REPO_ROOT / "pixi.toml").read_text())
-        self.assertEqual(pixi["dependencies"]["cmake"], ">=4.0")
+        self.assertEqual(pixi["feature"]["cmake"]["dependencies"]["cmake"], ">=4.0")
         core_workflow = (_REPO_ROOT / ".github" / "workflows" / "ci_core.yml").read_text()
-        cmake_setup = 'python -m pip install "cmake>=4.0"'
-        build = core_workflow.index("pip install --no-build-isolation -C build-dir=build")
+        cmake_setup = "activate-environment: ci-dev"
+        build = core_workflow.index("pip install --no-build-isolation")
         self.assertLess(core_workflow.index(cmake_setup), build)
-        for filename in (
-            "build_release_cpp.yml",
-            "ci_core.yml",
-            "cpp_coverage_weekly.yml",
-            "cq_fuzz.yml",
+        for filename, profile in (
+            ("build_release_cpp.yml", "ci-cmake"),
+            ("ci_core.yml", "ci-dev"),
+            ("cpp_coverage_weekly.yml", "ci-coverage"),
+            ("cq_fuzz.yml", "ci-cmake"),
         ):
             with self.subTest(workflow=filename):
                 self.assertIn(
-                    '"cmake>=4.0"',
+                    f"activate-environment: {profile}",
                     (_REPO_ROOT / ".github" / "workflows" / filename).read_text(),
                 )
+                self.assertIn("cmake", pixi["environments"][profile]["features"])
 
     def test_supported_python_versions(self):
         project = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text())["project"]
