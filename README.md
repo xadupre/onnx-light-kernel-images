@@ -73,6 +73,14 @@ For other pip-based install commands below, set `PIP_FIND_LINKS` to the same URL
 Python builds link to that runtime's shared libraries so kernel registration
 updates the same dispatch table used by `ReferenceEvaluator`.
 
+Each wheel embeds a [CycloneDX inventory](sbom.cdx.json) at
+`.dist-info/sboms/sbom.cdx.json`. It identifies the wheel by its distribution name
+and full version and distinguishes bundled code from the external `onnx-light`
+runtime in release builds. The release workflow checks the SBOM against the
+CycloneDX 1.7 schema and the wheel metadata before upload. When bumping the
+`onnx-light` pin in `pyproject.toml`, also update its version and PURL in the
+repository inventory.
+
 ### Pixi environment
 
 ```bash
