@@ -1,0 +1,85 @@
+{
+  "$schema": "https://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "lifecycles": [{"phase": "build"}],
+    "component": {
+      "type": "library",
+      "name": "onnx-light-kernel-images",
+      "bom-ref": "onnx-light-kernel-images",
+      "purl": "pkg:pypi/onnx-light-kernel-images",
+      "licenses": [{"license": {"id": "Apache-2.0"}}],
+      "components": [
+        {
+          "type": "library",
+          "name": "nanobind",
+          "bom-ref": "nanobind",
+          "purl": "pkg:pypi/nanobind",
+          "licenses": [{"license": {"id": "BSD-3-Clause"}}]
+        },
+        {
+          "type": "library",
+          "name": "robin-map",
+          "bom-ref": "robin-map",
+          "description": "Header-only hash map compiled into nanobind",
+          "externalReferences": [{"type": "vcs", "url": "https://github.com/Tessil/robin-map.git"}],
+          "licenses": [{"license": {"id": "MIT"}}]
+        },
+        {
+          "type": "library",
+          "name": "onnx-light legacy image codecs",
+          "bom-ref": "legacy-image-codecs",
+          "description": "TIFF, WebP and JPEG2000 support ported from the onnx-light ImageDecoder",
+          "externalReferences": [{"type": "vcs", "url": "https://github.com/xadupre/onnx-light.git"}],
+          "licenses": [{"license": {"id": "Apache-2.0"}}]
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "onnx-light",
+      "bom-ref": "onnx-light",
+      "version": "0.2.16",
+      "purl": "pkg:pypi/onnx-light@0.2.16",
+      "description": "External Python runtime dependency, not bundled in release wheels"
+    },
+    {
+      "type": "library",
+      "name": "OpenJPEG",
+      "bom-ref": "openjpeg",
+      "scope": "optional",
+      "description": "External library loaded at runtime for JPEG2000 decoding"
+    },
+    {
+      "type": "library",
+      "name": "libwebp",
+      "bom-ref": "libwebp",
+      "scope": "optional",
+      "description": "External library loaded at runtime for WebP decoding"
+    },
+    {
+      "type": "library",
+      "name": "OpenSSL",
+      "bom-ref": "openssl",
+      "scope": "optional",
+      "description": "Native linkage in builds whose onnx-light C++ SDK links OpenSSL directly"
+    },
+    {
+      "type": "library",
+      "name": "OpenMP runtime",
+      "bom-ref": "openmp",
+      "scope": "optional",
+      "description": "Native linkage in builds whose onnx-light C++ SDK links an OpenMP runtime directly"
+    }
+  ],
+  "dependencies": [
+    {"ref": "onnx-light-kernel-images", "dependsOn": ["nanobind", "legacy-image-codecs", "onnx-light"]},
+    {"ref": "nanobind", "dependsOn": ["robin-map"]},
+    {"ref": "legacy-image-codecs", "dependsOn": ["openjpeg", "libwebp"]},
+    {"ref": "onnx-light", "dependsOn": ["openssl", "openmp"]}
+  ]
+}

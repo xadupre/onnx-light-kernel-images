@@ -442,6 +442,10 @@ if(ONNX_LIGHT_KERNEL_IMAGES_BUILD_PYTHON)
         LIBRARY DESTINATION onnx_light_kernel_images/onnx_py
         RUNTIME DESTINATION onnx_light_kernel_images/onnx_py)
   endif()
+
+  if(SKBUILD)
+    include(cmake/WheelSBOM.cmake)
+  endif()
 endif()
 
 # ---------------------------------------------------------------------------

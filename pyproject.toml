@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core>=0.3.3", "nanobind>=1.3.2", "onnx-light==0.2.16"]
+requires = ["scikit-build-core>=0.9", "nanobind>=1.3.2", "onnx-light==0.2.16"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -34,6 +34,7 @@ docs = [
 
 [tool.scikit-build]
 wheel.packages = ["onnx_light_kernel_images"]
+sdist.include = ["sbom.cdx.json", "tools/wheel_sbom.py"]
 build-dir = "build/{wheel_tag}"
 
 [tool.pytest.ini_options]

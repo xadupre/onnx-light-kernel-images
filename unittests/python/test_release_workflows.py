@@ -84,6 +84,14 @@ class TestReleaseWorkflows(unittest.TestCase):
         self.assertIn("ARCHFLAGS: ${{ matrix.archflags }}", workflow)
         self.assertIn("MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}", workflow)
         self.assertIn("python -m build --no-isolation --wheel --outdir wheelhouse", workflow)
+        self.assertLess(
+            workflow.index("name: Build wheel"),
+            workflow.index("python tools/wheel_sbom.py check wheelhouse/*.whl"),
+        )
+        self.assertLess(
+            workflow.index("python tools/wheel_sbom.py check wheelhouse/*.whl"),
+            workflow.index("name: Upload artifact"),
+        )
         self.assertIn("python -m pip install --no-deps --no-index wheelhouse/*.whl", workflow)
         self.assertIn('cd "${RUNNER_TEMP}"', workflow)
         self.assertIn(

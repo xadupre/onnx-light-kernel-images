@@ -93,6 +93,12 @@ jobs:
         shell: bash
         run: python tools/check_release_license.py wheelhouse/*.whl
 
+      - name: Validate wheel SBOMs
+        shell: bash
+        run: |
+          python -m pip install check-jsonschema==0.40.0
+          python tools/wheel_sbom.py check wheelhouse/*.whl
+
       - name: Smoke test macOS wheel
         if: runner.os == 'macOS'
         shell: bash
