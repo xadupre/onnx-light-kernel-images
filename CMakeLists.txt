@@ -354,8 +354,12 @@ if(UNIX AND NOT APPLE AND
   target_link_options(lib_onnx_light_kernel_images PRIVATE
       "LINKER:--no-as-needed")
   if(_img_lib_type STREQUAL "SHARED")
+    set(_img_install_rpath "$ORIGIN;$ORIGIN/../../onnx_light/onnx_py")
+    if(NOT _onnx_light_runtime_dir)
+      list(APPEND _img_install_rpath "$<TARGET_FILE_DIR:onnx_light::lib_onnx_core>")
+    endif()
     set_target_properties(lib_onnx_light_kernel_images PROPERTIES
-        INSTALL_RPATH "$ORIGIN;$ORIGIN/../../onnx_light/onnx_py;$<TARGET_FILE_DIR:onnx_light::lib_onnx_core>"
+        INSTALL_RPATH "${_img_install_rpath}"
         BUILD_RPATH "$ORIGIN;$<TARGET_FILE_DIR:onnx_light::lib_onnx_core>"
     )
   endif()

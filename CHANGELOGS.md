@@ -9,6 +9,10 @@ All notable changes to this project are documented in this file.
 - Update the package version to 0.2.16.
 - Require onnx-light 0.2.16 for the runtime, C++ release archives, and Python wheels.
 
+### Packaging
+
+- Publish manylinux_2_28 Python wheels for x86-64 and AArch64.
+
 ## [0.2.15] – Unreleased
 
 ### Dependencies
