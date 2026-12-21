@@ -89,7 +89,7 @@ jobs:
         run: cmake --build build --parallel
 
       - name: Run C++ unit tests
-        run: ctest --test-dir build --output-on-failure --timeout 240
+        run: ctest --test-dir build --verbose --timeout 240
 
       - name: Generate coverage report
         run: |
