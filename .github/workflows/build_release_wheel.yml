@@ -18,7 +18,7 @@ concurrency:
 permissions: {}
 
 # The Python extension links the shared runtime from the onnx-light wheel.
-# Linux wheels are built natively with GCC 15 on ubuntu-26.04.
+# Linux wheels are built in manylinux_2_28 containers.
 # macOS wheels match onnx-light's universal2 architectures and deployment target.
 jobs:
   build_wheels:
@@ -34,8 +34,10 @@ jobs:
         include:
           - artifact_suffix: linux-x86_64
             runs-on: ubuntu-26.04
+            manylinux_image: quay.io/pypa/manylinux_2_28_x86_64@sha256:70ef1f19865cfe172f19bc340a8937d119f29a00822803ae3f1880a6e5ae4de7
           - artifact_suffix: linux-aarch64
             runs-on: ubuntu-26.04-arm
+            manylinux_image: quay.io/pypa/manylinux_2_28_aarch64@sha256:1f465d74b21124b939ef162897c89b92d97d287e3e82480618edd5a9ae5126a6
           - artifact_suffix: windows-AMD64
             runs-on: windows-latest
           - artifact_suffix: macos-universal2
@@ -55,8 +57,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.tag }}
+          persist-credentials: false
 
       - name: Set up locked Pixi environment
+        if: runner.os != 'Linux'
         uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
           pixi-version: v0.87.0
@@ -65,9 +69,11 @@ jobs:
           locked: true
 
       - name: Install onnx-light Python runtime
+        if: runner.os != 'Linux'
         run: python tools/onnx_light_version.py --install-wheel
 
       - name: Detect runner CPU count
+        if: runner.os != 'Linux'
         id: cpu_count
         shell: bash
         run: |
@@ -75,13 +81,8 @@ jobs:
           echo "CMAKE_BUILD_PARALLEL_LEVEL=${count}" >> "$GITHUB_ENV"
           echo "CPU count: ${count}"
 
-      - name: Select GCC 15 (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          echo "CC=gcc-15" >> "$GITHUB_ENV"
-          echo "CXX=g++-15" >> "$GITHUB_ENV"
-
       - name: Build wheel
+        if: runner.os != 'Linux'
         shell: bash
         env:
           CMAKE_ARGS: -DONNX_HARDENING=ON
@@ -90,10 +91,12 @@ jobs:
         run: python -m build --no-isolation --wheel --outdir wheelhouse
 
       - name: Verify wheel license
+        if: runner.os != 'Linux'
         shell: bash
         run: python tools/check_release_license.py wheelhouse/*.whl
 
       - name: Validate wheel SBOMs
+        if: runner.os != 'Linux'
         shell: bash
         run: |
           python -m pip install check-jsonschema==0.40.0
@@ -107,11 +110,43 @@ jobs:
           cd "${RUNNER_TEMP}"
           python -c "from onnx_light_kernel_images.onnx_py._imgpykernels import register_image_kernels; register_image_kernels()"
 
+      - name: Build and verify manylinux wheel
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          MANYLINUX_IMAGE: ${{ matrix.manylinux_image }}
+          PYTHON_VERSION: ${{ matrix.python-version }}
+        run: |
+          python_tag="cp${PYTHON_VERSION/./}"
+          docker run --rm -i --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=${GITHUB_WORKSPACE},target=/project" \
+            --workdir /project --env HOME=/tmp --env "PYTHON_TAG=${python_tag}" \
+            "${MANYLINUX_IMAGE}" bash -es <<'BASH'
+          "/opt/python/${PYTHON_TAG}-${PYTHON_TAG}/bin/python" -m venv /tmp/wheel-build
+          export PATH="/tmp/wheel-build/bin:${PATH}"
+          python -m pip install --only-binary=:all: \
+            build==1.6.1 scikit-build-core==1.2.1 nanobind==3.1.0 ninja==1.13.2 \
+            numpy==2.5.5 ml-dtypes==0.7.0 openpyxl==3.1.5 check-jsonschema==0.40.0
+          python tools/onnx_light_version.py --install-wheel
+          CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" CMAKE_ARGS=-DONNX_HARDENING=ON \
+            python -m build --no-isolation --wheel --outdir /tmp/unrepaired
+          # Keep the onnx-light runtime shared with the installed dependency.
+          auditwheel repair --plat "${AUDITWHEEL_PLAT}" --only-plat \
+            --exclude=liblib_onnx_{core,kernels,proto,threads}.so \
+            --wheel-dir wheelhouse /tmp/unrepaired/*.whl
+          python tools/check_release_license.py wheelhouse/*-"${AUDITWHEEL_PLAT}".whl
+          python tools/wheel_sbom.py check wheelhouse/*-"${AUDITWHEEL_PLAT}".whl
+          python -m pip install --no-deps --no-index wheelhouse/*-"${AUDITWHEEL_PLAT}".whl
+          cd /tmp
+          python -I -c "from onnx_light_kernel_images.onnx_py._imgpykernels import register_image_kernels; register_image_kernels()"
+          BASH
+
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wheel-${{ matrix.artifact_suffix }}-py${{ matrix.python-version }}
           path: ./wheelhouse/*.whl
+          if-no-files-found: error
 
   publish_release:
     needs: build_wheels

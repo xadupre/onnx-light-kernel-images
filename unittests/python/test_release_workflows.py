@@ -71,6 +71,34 @@ class TestReleaseArtifactLicense(unittest.TestCase):
     os.name == "posix" and shutil.which("bash"), "a POSIX shell is required for the CLI double"
 )
 class TestReleaseWorkflows(unittest.TestCase):
+    def test_manylinux_release_wheels(self):
+        workflow = (_REPO_ROOT / ".github" / "workflows" / "build_release_wheel.yml").read_text()
+        for arch in ("x86_64", "aarch64"):
+            with self.subTest(arch=arch):
+                self.assertRegex(
+                    workflow,
+                    rf"- artifact_suffix: linux-{arch}\n\s+runs-on: [^\n]+\n"
+                    rf"\s+manylinux_image: quay\.io/pypa/manylinux_2_28_{arch}"
+                    r"@sha256:[a-f0-9]{64}\n",
+                )
+        manylinux, upload = workflow.split("- name: Build and verify manylinux wheel", 1)[
+            1
+        ].split("- name: Upload artifact", 1)
+        steps = (
+            "python tools/onnx_light_version.py --install-wheel",
+            "python -m build --no-isolation --wheel --outdir /tmp/unrepaired",
+            'auditwheel repair --plat "${AUDITWHEEL_PLAT}" --only-plat',
+            "python tools/check_release_license.py",
+            "python tools/wheel_sbom.py check",
+            "python -m pip install --no-deps --no-index",
+            "register_image_kernels()",
+        )
+        positions = [manylinux.index(step) for step in steps]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("--exclude=liblib_onnx_{core,kernels,proto,threads}.so", manylinux)
+        self.assertIn("--wheel-dir wheelhouse /tmp/unrepaired/*.whl", manylinux)
+        self.assertIn("path: ./wheelhouse/*.whl", upload)
+
     def test_macos_universal_wheels(self):
         workflow = (_REPO_ROOT / ".github" / "workflows" / "build_release_wheel.yml").read_text()
         self.assertIn("macos-universal2", workflow.split("python-version:", 1)[0])
@@ -105,17 +133,28 @@ class TestReleaseWorkflows(unittest.TestCase):
         runtime_paths = cmake.split("  # Set RPATH", 1)[1].split(
             "  install(TARGETS _imgpykernels", 1
         )[0]
-        for apple, expected in (
-            ("TRUE", "@loader_path;@loader_path/../../onnx_light/onnx_py"),
-            ("FALSE", "$ORIGIN"),
+        linux_wheel_rpath = "$ORIGIN;$ORIGIN/../../onnx_light/onnx_py"
+        image_paths = cmake.split("    set(_img_install_rpath", 1)[1].split(
+            "    set_target_properties", 1
+        )[0]
+        for apple, runtime_dir, expected in (
+            ("TRUE", "", "@loader_path;@loader_path/../../onnx_light/onnx_py"),
+            ("FALSE", "", "$ORIGIN"),
+            ("FALSE", "/build/runtime", linux_wheel_rpath),
         ):
-            with self.subTest(apple=apple), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(apple=apple, runtime_dir=runtime_dir),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 root = Path(directory)
                 (root / "CMakeLists.txt").write_text(
                     "cmake_minimum_required(VERSION 3.15)\n"
                     "project(runtime_paths NONE)\n"
                     "add_library(_imgpykernels INTERFACE)\n"
                     f"set(APPLE {apple})\n"
+                    "set(UNIX TRUE)\n"
+                    f'set(_onnx_light_runtime_dir "{runtime_dir}")\n'
+                    f"set(_img_install_rpath{image_paths}"
                     f"# Set RPATH{runtime_paths}\n"
                     "get_target_property(rpath _imgpykernels INSTALL_RPATH)\n"
                     'file(WRITE "${CMAKE_BINARY_DIR}/rpath.txt" "${rpath}")\n'
@@ -141,7 +180,8 @@ class TestReleaseWorkflows(unittest.TestCase):
             (
                 "build_release_wheel.yml",
                 [
-                    "wheel-linux-x86_64-py3.12/images-cp312-cp312-linux_x86_64.whl",
+                    "wheel-linux-x86_64-py3.12/images-cp312-cp312-manylinux_2_28_x86_64.whl",
+                    "wheel-linux-aarch64-py3.13/images-cp313-cp313-manylinux_2_28_aarch64.whl",
                     "wheel-windows-AMD64-py3.13/images-cp313-cp313-win_amd64.whl",
                 ],
             ),
