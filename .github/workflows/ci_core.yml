@@ -104,7 +104,7 @@ jobs:
         run: pip freeze
 
       - name: Run C++ unit tests
-        run: ctest --test-dir build --output-on-failure -C Release --timeout 240
+        run: ctest --test-dir build --verbose -C Release --timeout 240
 
       - name: Run Python tests
         run: pytest --durations=10 --cov=onnx_light_kernel_images --cov-report=xml --cov-report=term-missing unittests
