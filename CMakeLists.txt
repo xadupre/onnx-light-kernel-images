@@ -546,12 +546,7 @@ if(ONNX_LIGHT_KERNEL_IMAGES_BUILD_TESTS)
     endif()
   endif()
 
-  include(GoogleTest)
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
-    gtest_discover_tests(test_image_decoder DISCOVERY_MODE PRE_TEST)
-  else()
-    gtest_discover_tests(test_image_decoder)
-  endif()
+  add_test(NAME test_image_decoder COMMAND test_image_decoder)
 endif()
 
 # ---------------------------------------------------------------------------
