@@ -428,6 +428,11 @@ if(ONNX_LIGHT_KERNEL_IMAGES_BUILD_PYTHON)
         INSTALL_RPATH "@loader_path;@loader_path/../../onnx_light/onnx_py"
         BUILD_RPATH "@loader_path"
     )
+  elseif(UNIX AND _onnx_light_runtime_dir)
+    set_target_properties(_imgpykernels PROPERTIES
+        INSTALL_RPATH "${_img_install_rpath}"
+        BUILD_RPATH "$ORIGIN"
+    )
   else()
     set_target_properties(_imgpykernels PROPERTIES
         INSTALL_RPATH "$ORIGIN"

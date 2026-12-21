@@ -133,17 +133,28 @@ class TestReleaseWorkflows(unittest.TestCase):
         runtime_paths = cmake.split("  # Set RPATH", 1)[1].split(
             "  install(TARGETS _imgpykernels", 1
         )[0]
-        for apple, expected in (
-            ("TRUE", "@loader_path;@loader_path/../../onnx_light/onnx_py"),
-            ("FALSE", "$ORIGIN"),
+        linux_wheel_rpath = "$ORIGIN;$ORIGIN/../../onnx_light/onnx_py"
+        image_paths = cmake.split("    set(_img_install_rpath", 1)[1].split(
+            "    set_target_properties", 1
+        )[0]
+        for apple, runtime_dir, expected in (
+            ("TRUE", "", "@loader_path;@loader_path/../../onnx_light/onnx_py"),
+            ("FALSE", "", "$ORIGIN"),
+            ("FALSE", "/build/runtime", linux_wheel_rpath),
         ):
-            with self.subTest(apple=apple), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(apple=apple, runtime_dir=runtime_dir),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 root = Path(directory)
                 (root / "CMakeLists.txt").write_text(
                     "cmake_minimum_required(VERSION 3.15)\n"
                     "project(runtime_paths NONE)\n"
                     "add_library(_imgpykernels INTERFACE)\n"
                     f"set(APPLE {apple})\n"
+                    "set(UNIX TRUE)\n"
+                    f'set(_onnx_light_runtime_dir "{runtime_dir}")\n'
+                    f"set(_img_install_rpath{image_paths}"
                     f"# Set RPATH{runtime_paths}\n"
                     "get_target_property(rpath _imgpykernels INSTALL_RPATH)\n"
                     'file(WRITE "${CMAKE_BINARY_DIR}/rpath.txt" "${rpath}")\n'
