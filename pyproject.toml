@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "onnx-light-kernel-images"
-version = "0.2.16"
+version = "0.2.17"
 description = "ImageDecoder kernel for onnx-light (BMP, TIFF, JPEG, JPEG2000, PNG, WebP, PNM)"
 readme = "README.md"
 license = "Apache-2.0"

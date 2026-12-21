@@ -2,11 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.17] – Unreleased
+
 ## [0.2.16] – Unreleased
 
 ### Dependencies
 
-- Update the package version to 0.2.16.
 - Require onnx-light 0.2.16 for the runtime, C++ release archives, and Python wheels.
 
 ### Packaging
@@ -17,14 +18,12 @@ All notable changes to this project are documented in this file.
 
 ### Dependencies
 
-- Update the package version to 0.2.15.
 - Require onnx-light 0.2.15 for the runtime, C++ release archives, and Python wheels.
 
 ## [0.2.13] – Unreleased
 
 ### Dependencies
 
-- Update the package version to 0.2.13.
 - Require onnx-light 0.2.13 for the runtime, C++ release archives, and Python wheels.
 - Build Linux packages and CI with GCC 15.
 
@@ -32,14 +31,12 @@ All notable changes to this project are documented in this file.
 
 ### Dependencies
 
-- Update the package version to 0.2.8.
 - Require onnx-light 0.2.8 for the runtime, C++ release archives, and Python wheels.
 
 ## [0.2.5] – Unreleased
 
 ### Dependencies
 
-- Update the package version to 0.2.5.
 - Require onnx-light 0.2.5 for the runtime, C++ release archives, and Python wheels.
 - Read the onnx-light release version from `pyproject.toml` in CMake and CI.
 
@@ -47,7 +44,6 @@ All notable changes to this project are documented in this file.
 
 ### Dependencies
 
-- Update the package version to 0.2.4.
 - Require onnx-light 0.2.4.1 for the runtime, C++ release archives, and Python wheels,
   and verify the Python runtime version before building the extension.
 
@@ -55,7 +51,6 @@ All notable changes to this project are documented in this file.
 
 ### Dependencies
 
-- Update the package version to 0.2.1.
 - Keep the required onnx-light runtime, C++ release archives, and Python wheels
   at the published 0.2.0 release.
 

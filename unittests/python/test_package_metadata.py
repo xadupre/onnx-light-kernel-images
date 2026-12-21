@@ -27,7 +27,7 @@ class TestPackageMetadata(unittest.TestCase):
         )
 
     def test_release_version(self):
-        self.assertEqual(__version__, "0.2.16")
+        self.assertEqual(__version__, "0.2.17")
         for filename, declaration in (
             ("CHANGELOGS.md", f"## [{__version__}]"),
             ("pyproject.toml", f'version = "{__version__}"'),
@@ -39,6 +39,10 @@ class TestPackageMetadata(unittest.TestCase):
         ):
             with self.subTest(filename=filename):
                 self.assertIn(declaration, (_REPO_ROOT / filename).read_text())
+
+    def test_changelog_omits_redundant_version_bumps(self):
+        changelog = (_REPO_ROOT / "CHANGELOGS.md").read_text()
+        self.assertNotRegex(changelog, r"(?im)^\s*[-*]\s+update (?:the package )?version to\b")
 
     def test_onnx_light_dependency(self):
         metadata = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text())
