@@ -27,7 +27,7 @@ class TestPackageMetadata(unittest.TestCase):
         )
 
     def test_release_version(self):
-        self.assertEqual(__version__, "0.2.17")
+        self.assertEqual(__version__, "0.3.0")
         for filename, declaration in (
             ("CHANGELOGS.md", f"## [{__version__}]"),
             ("pyproject.toml", f'version = "{__version__}"'),
