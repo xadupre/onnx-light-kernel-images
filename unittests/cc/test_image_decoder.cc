@@ -429,7 +429,7 @@ Tensor DecodeWithRegisteredKernel(const unsigned char *data, size_t size,
   const auto opset = core::runtime::DefaultOpset(20);
   const KernelContext ctx{opset};
   Runtime rt(ctx);
-  rt.tensors()["encoded"] = MakeEncodedTensor(data, size);
+  rt.Put("encoded", MakeEncodedTensor(data, size));
 
   NodeProto node;
   node.set_op_type("ImageDecoder");
@@ -441,7 +441,7 @@ Tensor DecodeWithRegisteredKernel(const unsigned char *data, size_t size,
   attribute->set_s(pixel_format);
 
   core::runtime::RunNode(node, rt);
-  return rt.tensors().at("image");
+  return rt.Get("image");
 }
 
 template <typename Runtime = core::runtime::RuntimeContext>
@@ -591,13 +591,13 @@ TEST(ImageKernelRegistrationTest, ContextRegistrationIsLocalAndIdempotent) {
     EXPECT_EQ(after.at(key).target_type(), factory.target_type());
   }
 
-  other.tensors()["encoded"] = MakeEncodedTensor(kTiffPackBitsData, sizeof(kTiffPackBitsData));
+  other.Put("encoded", MakeEncodedTensor(kTiffPackBitsData, sizeof(kTiffPackBitsData)));
   NodeProto node;
   node.set_op_type("ImageDecoder");
   node.add_input("encoded");
   node.add_output("image");
   core::runtime::RunNode(node, other);
-  const Tensor &image = other.tensors().at("image");
+  const Tensor &image = other.Get("image");
   ASSERT_EQ(image.shape, (std::vector<int64_t>{1, 2, 3}));
   EXPECT_EQ((std::vector<uint8_t>(image.bytes(), image.bytes() + image.size_bytes())),
             (std::vector<uint8_t>{255, 0, 0, 0, 255, 0}));
@@ -1012,7 +1012,7 @@ TEST_F(ImageDecoderTest, RunNodeDecodesCompressedTiffThroughAllocator) {
   core::runtime::RuntimeContext rt(KernelContext(core::runtime::DefaultOpset(20)),
                                    core::runtime::RuntimeContextOptions{.allocator = &pool});
 
-  rt.tensors()["encoded"] = MakeEncodedTensor(kTiffPackBitsData, sizeof(kTiffPackBitsData));
+  rt.Put("encoded", MakeEncodedTensor(kTiffPackBitsData, sizeof(kTiffPackBitsData)));
 
   NodeProto node;
   node.set_op_type("ImageDecoder");
@@ -1025,8 +1025,8 @@ TEST_F(ImageDecoderTest, RunNodeDecodesCompressedTiffThroughAllocator) {
 
   core::runtime::RunNode(node, rt);
 
-  ASSERT_NE(rt.tensors().find("image"), rt.tensors().end());
-  const Tensor &result = rt.tensors()["image"];
+  ASSERT_TRUE(rt.Has("image"));
+  const Tensor &result = rt.Get("image");
   ExpectRedGreenRgb(result);
   // With an allocator attached, the decoded output is acquired from the pool.
   EXPECT_TRUE(result.has_allocation());

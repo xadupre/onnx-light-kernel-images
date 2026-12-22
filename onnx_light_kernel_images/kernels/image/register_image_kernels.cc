@@ -49,7 +49,7 @@ public:
     const NodeProto &node = *node_;
     RequireInputCount(node, 1);
     RequireOutputCount(node, 1);
-    const Tensor &input = GetInput(node, 0, rt.tensors());
+    const Tensor &input = GetInput(node, 0, rt);
     if (!IsLegacyCodecImage(input.bytes(), input.size_bytes())) {
       ImageDecoder::Run(rt);
       return;
