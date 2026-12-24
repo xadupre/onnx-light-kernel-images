@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file.
 
 - Migrated kernels and tests to the slot-based `RuntimeContext` API of onnx-light main ([xadupre/onnx-light#6306](https://github.com/xadupre/onnx-light/pull/6306)): inputs are read with `GetInput(node, i, rt)` instead of `rt.tensors()`.
 
+### Dependencies
+
+- Package version follows onnx-light main (0.3.0); the onnx-light pin stays on the released 0.2.16 until 0.3.0 is published.
+
 ## [0.2.16] – Unreleased
 
 ### Dependencies
