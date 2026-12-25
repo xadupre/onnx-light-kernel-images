@@ -33,7 +33,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   onnx_light_kernel_images::RegisterImageKernels();
 
   Tensor encoded =
-      Tensor::FromUint8("", {static_cast<int64_t>(size)}, std::vector<uint8_t>(data, data + size));
+      Tensor::FromUint8({static_cast<int64_t>(size)}, std::vector<uint8_t>(data, data + size));
 
   for (const char *pixel_format : {"RGB", "BGR", "Grayscale"}) {
     KernelContext ctx(DefaultOpset(20));
