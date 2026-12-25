@@ -377,6 +377,15 @@ Tensor MakeEncodedTensor(const unsigned char *data, size_t size) {
   return Tensor::FromUint8({static_cast<int64_t>(size)}, std::vector<uint8_t>(data, data + size));
 }
 
+core::runtime::NamedTensors NamedInputs(const DataSet &data_set) {
+  core::runtime::NamedTensors inputs;
+  inputs.reserve(data_set.inputs.size());
+  for (size_t i = 0; i < data_set.inputs.size(); ++i) {
+    inputs.emplace_back(data_set.input_names.at(i), data_set.inputs[i]);
+  }
+  return inputs;
+}
+
 // Three strips in reverse storage order, with a partial final strip.
 std::vector<uint8_t> MakeStripTiff(uint32_t width, bool grayscale) {
   const uint32_t height = 5;
@@ -1069,11 +1078,7 @@ TEST_F(ImageDecoderTest, LocalBackendCasesRunThroughRegisteredKernel) {
       TestCaseUnloadGuard unload_guard(test_case);
       const ModelProto &model = test_case.model();
       for (const DataSet &data_set : test_case.data_sets()) {
-        ASSERT_EQ(data_set.input_names.size(), data_set.inputs.size()) << test_case.name;
-        core::runtime::NamedTensors inputs;
-        for (size_t i = 0; i < data_set.inputs.size(); ++i)
-          inputs.emplace_back(data_set.input_names[i], data_set.inputs[i]);
-        Tensors outputs = RunModel(model, std::move(inputs));
+        Tensors outputs = RunModel(model, NamedInputs(data_set));
         ASSERT_EQ(outputs.size(), data_set.outputs.size()) << test_case.name;
         for (size_t i = 0; i < outputs.size(); ++i) {
           const auto comparison =
@@ -1103,11 +1108,7 @@ TEST_F(ImageDecoderTest, BackendCasesRunThroughRegisteredKernel) {
     const ModelProto &model = test_case.model();
     for (const DataSet &data_set : test_case.data_sets()) {
       ASSERT_TRUE(data_set.expected_outputs_generated) << test_case.name;
-      ASSERT_EQ(data_set.input_names.size(), data_set.inputs.size()) << test_case.name;
-      core::runtime::NamedTensors inputs;
-      for (size_t i = 0; i < data_set.inputs.size(); ++i)
-        inputs.emplace_back(data_set.input_names[i], data_set.inputs[i]);
-      Tensors outputs = RunModel(model, std::move(inputs));
+      Tensors outputs = RunModel(model, NamedInputs(data_set));
       ASSERT_EQ(outputs.size(), data_set.outputs.size()) << test_case.name;
       for (size_t i = 0; i < outputs.size(); ++i) {
         const TensorComparison comparison =
