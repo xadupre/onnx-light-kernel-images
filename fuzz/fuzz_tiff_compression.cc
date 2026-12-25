@@ -45,7 +45,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   // The rewrite succeeded: exercise the ImageDecoder on the produced
   // uncompressed TIFF, just like TiffAwareImageDecoder does at runtime.
   onnx_light_kernel_images::RegisterImageKernels();
-  Tensor encoded = Tensor::FromUint8("", {static_cast<int64_t>(rewritten.size())}, rewritten);
+  Tensor encoded = Tensor::FromUint8({static_cast<int64_t>(rewritten.size())}, rewritten);
 
   KernelContext ctx(DefaultOpset(20));
   ImageDecoder decoder(ctx);
