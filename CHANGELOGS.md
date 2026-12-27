@@ -4,9 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [0.3.1] – Unreleased
 
-### Dependencies
+### Changed
 
-- Require onnx-light 0.3.1 for the runtime, C++ release archives, and Python wheels.
+- Bump the package version to 0.3.1 (still requires the released onnx-light 0.3.0).
 
 ## [0.3.0] – Unreleased
 
