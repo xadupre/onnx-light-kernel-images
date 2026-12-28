@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.1] – Unreleased
+
+### Changed
+
+- Bump the package version to 0.3.1 (still requires the released onnx-light 0.3.0).
+
 ## [0.3.0] – Unreleased
 
 ### Changed
