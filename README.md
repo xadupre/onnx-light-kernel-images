@@ -50,7 +50,7 @@ Prebuilt C++ archives and Python wheels are available on the
 Pushing a new tag builds and attaches C++ archives and wheels for Linux and Windows
 (x86-64 and ARM64), plus macOS universal2 wheels (Intel and Apple Silicon,
 macOS 13 or newer); wheels target Python 3.12–3.13. Release notes are generated
-from the changes since the previous release. See [CHANGELOGS.md](CHANGELOGS.md)
+from the changes since the previous release. See [CHANGELOGS.md](https://github.com/xadupre/onnx-light-kernel-images/blob/main/CHANGELOGS.md)
 for the project changelog.
 
 ### Prerequisites
@@ -73,7 +73,7 @@ For other pip-based install commands below, set `PIP_FIND_LINKS` to the same URL
 Python builds link to that runtime's shared libraries so kernel registration
 updates the same dispatch table used by `ReferenceEvaluator`.
 
-Each wheel embeds a [CycloneDX inventory](sbom.cdx.json) at
+Each wheel embeds a [CycloneDX inventory](https://github.com/xadupre/onnx-light-kernel-images/blob/main/sbom.cdx.json) at
 `.dist-info/sboms/sbom.cdx.json`. It identifies the wheel by its distribution name
 and full version and distinguishes bundled code from the external `onnx-light`
 runtime in release builds. The release workflow checks the SBOM against the
@@ -207,7 +207,7 @@ Once the kernels are registered, build an ``ImageDecoder`` ONNX model and run it
 through onnx-light's ``ReferenceEvaluator``, feeding the encoded bytestream as a
 ``uint8`` tensor and reading back the decoded ``(H, W, C)`` ``uint8`` image.
 
-See the [examples gallery](docs/auto_examples/index.html) for a script that
+See the [examples gallery](https://github.com/xadupre/onnx-light-kernel-images/tree/main/docs/examples) for a script that
 saves an image in every supported format with Pillow and reloads each one
 through such a model.
 
@@ -231,7 +231,7 @@ pytest unittests/python/
 
 ### Fuzzing
 
-libFuzzer harnesses under [`fuzz/`](fuzz/) exercise the image decoders and the
+libFuzzer harnesses under [`fuzz/`](https://github.com/xadupre/onnx-light-kernel-images/tree/main/fuzz) exercise the image decoders and the
 custom TIFF-compression front-end with random / malformed inputs. They require
 Clang:
 
@@ -245,8 +245,8 @@ cmake --build build-fuzz
 ./build-fuzz/fuzz_tiff_compression -runs=4000
 ```
 
-See [`fuzz/README.md`](fuzz/README.md) for details.
+See [`fuzz/README.md`](https://github.com/xadupre/onnx-light-kernel-images/blob/main/fuzz/README.md) for details.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/xadupre/onnx-light-kernel-images/blob/main/LICENSE).

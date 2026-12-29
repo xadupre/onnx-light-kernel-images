@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file.
 
 - Bump the package version to 0.3.1 (still requires the released onnx-light 0.3.0).
 
+### Fixed
+
+- Documentation builds with `-W`: the C++ API page now runs Doxygen through Breathe, and README links are absolute.
+
 ## [0.3.0] – Unreleased
 
 ### Changed
