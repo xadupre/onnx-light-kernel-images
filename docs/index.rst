@@ -5,7 +5,7 @@ onnx-light-kernel-images
    :target: https://codecov.io/gh/xadupre/onnx-light-kernel-images
    :alt: Coverage
 
-Version |release|. Last generated on |today|.
+Version: |release|. Last generated: |today|.
 
 ImageDecoder kernel extension for
 `onnx-light <https://github.com/xadupre/onnx-light>`_.
