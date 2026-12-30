@@ -52,14 +52,16 @@
       "name": "OpenJPEG",
       "bom-ref": "openjpeg",
       "scope": "optional",
-      "description": "External library loaded at runtime for JPEG2000 decoding"
+      "description": "External library loaded at runtime for JPEG2000 decoding",
+      "licenses": [{"license": {"id": "BSD-2-Clause"}}]
     },
     {
       "type": "library",
       "name": "libwebp",
       "bom-ref": "libwebp",
       "scope": "optional",
-      "description": "External library loaded at runtime for WebP decoding"
+      "description": "External library loaded at runtime for WebP decoding",
+      "licenses": [{"license": {"id": "BSD-3-Clause"}}]
     },
     {
       "type": "library",

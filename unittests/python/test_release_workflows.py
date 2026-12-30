@@ -50,6 +50,11 @@ class TestReleaseArtifactLicense(unittest.TestCase):
                         with zipfile.ZipFile(artifact, "w") as archive:
                             if payload is not None:
                                 archive.writestr(member, payload)
+                            if filename.endswith(".whl"):
+                                archive.writestr(
+                                    member.removesuffix("LICENSE") + "LICENSES-NATIVE.txt",
+                                    (_REPO_ROOT / "LICENSES-NATIVE.txt").read_bytes(),
+                                )
                     result = subprocess.run(
                         [
                             sys.executable,
@@ -65,6 +70,28 @@ class TestReleaseArtifactLicense(unittest.TestCase):
                     else:
                         self.assertNotEqual(result.returncode, 0)
                         self.assertIn(filename, result.stderr)
+
+    def test_wheel_requires_the_native_license_notices(self):
+        prefix = "onnx_light_kernel_images-0.2.13.dist-info/licenses/"
+        for native_notice in (None, b"wrong notice"):
+            with self.subTest(native_notice=native_notice), tempfile.TemporaryDirectory() as tmp:
+                wheel = Path(tmp) / "package.whl"
+                with zipfile.ZipFile(wheel, "w") as archive:
+                    archive.writestr(prefix + "LICENSE", (_REPO_ROOT / "LICENSE").read_bytes())
+                    if native_notice is not None:
+                        archive.writestr(prefix + "LICENSES-NATIVE.txt", native_notice)
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        str(_REPO_ROOT / "tools" / "check_release_license.py"),
+                        str(wheel),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("LICENSES-NATIVE.txt", result.stderr)
 
 
 @unittest.skipUnless(
