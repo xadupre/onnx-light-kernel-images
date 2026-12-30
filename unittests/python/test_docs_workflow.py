@@ -17,7 +17,7 @@ class TestDocsWorkflow(unittest.TestCase):
         self.assertIn('    - cron: "0 6 * * 1"', triggers)
         self.assertNotIn("  push:", triggers)
         self.assertNotIn("  pull_request:", triggers)
-        self.assertIn("run: sphinx-build -b html docs dist/html", workflow)
+        self.assertIn("run: sphinx-build -W --keep-going -b html docs dist/html", workflow)
 
     def test_failure_reporting(self):
         workflow = _WORKFLOW.read_text()

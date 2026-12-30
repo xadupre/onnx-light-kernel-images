@@ -23,6 +23,7 @@ dev = [
     "matplotlib",
 ]
 docs = [
+    "breathe",
     "pydata-sphinx-theme",
     "sphinx>=7",
     "sphinx-copybutton",
